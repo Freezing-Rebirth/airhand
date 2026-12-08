@@ -62,6 +62,8 @@ enum SharedStore {
 struct AppSettings: Codable, Equatable {
     var server: String = BuildDefaults.server
     var fingerprint: String = BuildDefaults.fingerprint
+    /// 服务器的准入密钥（服务器端 AIRHAND_ACCESS_KEY）；空字符串表示服务器没配置，不带
+    var accessKey: String = ""
     /// 第一次连上服务器时记下的证书指纹（指纹留空时）
     var trustServer: String? = nil
     var trustFp: String? = nil
@@ -93,6 +95,7 @@ struct AppSettings: Codable, Equatable {
         let d = AppSettings()
         server = (try? c.decode(String.self, forKey: .server)) ?? d.server
         fingerprint = (try? c.decode(String.self, forKey: .fingerprint)) ?? d.fingerprint
+        accessKey = (try? c.decode(String.self, forKey: .accessKey)) ?? d.accessKey
         trustServer = try? c.decode(String.self, forKey: .trustServer)
         trustFp = try? c.decode(String.self, forKey: .trustFp)
         deviceName = (try? c.decode(String.self, forKey: .deviceName)) ?? d.deviceName

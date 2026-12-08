@@ -483,9 +483,11 @@ private fun TvSettings(onBack: () -> Unit) {
     val s = app.settings.value
     var server by remember { mutableStateOf(s.server) }
     var fp by remember { mutableStateOf(s.fingerprint) }
+    var accessKey by remember { mutableStateOf(s.accessKey) }
     var name by remember { mutableStateOf(s.deviceName) }
     val serverOk = validServer(server)
     val fpError = Native.checkFingerprint(fp)
+    val keyError = accessKey.trim().any { it.isWhitespace() }
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
     BackHandler(onBack = onBack)
@@ -519,6 +521,15 @@ private fun TvSettings(onBack: () -> Unit) {
             modifier = Modifier.fillMaxWidth(),
         )
         OutlinedTextField(
+            value = accessKey,
+            onValueChange = { accessKey = it },
+            label = { Text(stringResource(R.string.server_access_key)) },
+            isError = keyError,
+            supportingText = { Text(if (keyError) stringResource(R.string.access_key_invalid) else stringResource(R.string.access_key_hint)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        OutlinedTextField(
             value = name,
             onValueChange = { name = it },
             label = { Text(stringResource(R.string.device_name)) },
@@ -529,13 +540,14 @@ private fun TvSettings(onBack: () -> Unit) {
         )
         Spacer(Modifier.height(16.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            TvKey(stringResource(R.string.save), accent = true, enabled = serverOk && fpError == null, wide = true) {
+            TvKey(stringResource(R.string.save), accent = true, enabled = serverOk && fpError == null && !keyError, wide = true) {
                 app.updateSettings {
                     // 改了指纹：第一次连接时记下的那个也不要了（清空指纹 = 下次连接时重新记）
                     val reset = fp.trim() != it.fingerprint
                     it.copy(
                         server = server.trim(),
                         fingerprint = fp.trim(),
+                        accessKey = accessKey.trim(),
                         deviceName = name.trim(),
                         trustedServer = if (reset) "" else it.trustedServer,
                         trustedFp = if (reset) "" else it.trustedFp,

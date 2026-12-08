@@ -279,6 +279,15 @@ fun SettingsTab(modifier: Modifier, snackbar: SnackbarHostState) {
                             else -> stringResource(R.string.fingerprint_none)
                         },
                     ) { dialog = "fingerprint" }
+                    Item(
+                        Icons.Outlined.Key,
+                        stringResource(R.string.server_access_key),
+                        if (s.accessKey.isBlank()) {
+                            stringResource(R.string.access_key_none)
+                        } else {
+                            stringResource(R.string.access_key_saved, s.accessKey.takeLast(4))
+                        },
+                    ) { dialog = "accessKey" }
                     Text(
                         Messages.server(ctx, server),
                         style = MaterialTheme.typography.bodySmall,
@@ -366,6 +375,19 @@ fun SettingsTab(modifier: Modifier, snackbar: SnackbarHostState) {
                 dialog = null
                 // 第一次连接时记下的指纹也不要了：填了指纹就用填的，清空了就下次连接时重新记
                 app.updateSettings { it.copy(fingerprint = v.trim(), trustedServer = "", trustedFp = "") }
+            },
+        )
+        "accessKey" -> EditTextDialog(
+            title = stringResource(R.string.server_access_key),
+            initial = s.accessKey,
+            placeholder = "4f0c9a…",
+            supporting = stringResource(R.string.access_key_hint),
+            singleLine = false,
+            validate = { v -> if (v.trim().any { it.isWhitespace() }) ctx.getString(R.string.access_key_invalid) else null },
+            onDismiss = { dialog = null },
+            onSave = { v ->
+                dialog = null
+                app.updateSettings { it.copy(accessKey = v.trim()) }
             },
         )
         "name" -> EditTextDialog(

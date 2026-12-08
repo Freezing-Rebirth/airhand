@@ -82,6 +82,7 @@ class ControllerClient(private val settings: SettingsStore) {
         val cfg = JSONObject()
             .put("server", s.server)
             .put("fingerprint", s.fingerprint)
+            .put("accessKey", s.accessKey)
             .put("trust", s.trustJson())
             .put("name", settings.deviceName())
             .put("os", osName())

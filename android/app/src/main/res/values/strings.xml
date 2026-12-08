@@ -167,6 +167,11 @@
     <string name="fingerprint_learned">Not set, remembered on the first connection (%1$s…)</string>
     <string name="fingerprint_hint">The SHA-256 fingerprint printed in the server log (64 hex digits, colons allowed). Empty = remember the server\'s certificate on the first connection and refuse a different one later (saving again forgets the remembered one)</string>
     <string name="fingerprint_invalid">The fingerprint must be 64 hex digits</string>
+    <string name="server_access_key">Access key</string>
+    <string name="access_key_none">Not set: the server does not require one</string>
+    <string name="access_key_saved">Saved (%1$s)</string>
+    <string name="access_key_hint">The access key printed in the server log (AIRHAND_ACCESS_KEY). Leave it empty when the server does not require one</string>
+    <string name="access_key_invalid">The access key cannot contain spaces</string>
     <string name="settings_this_device">This device</string>
     <string name="device_name">Device name</string>
     <string name="device_name_hint">The name others see when they connect</string>

@@ -110,6 +110,7 @@ class HostService : Service() {
         val cfg = JSONObject()
             .put("server", s.server)
             .put("fingerprint", s.fingerprint)
+            .put("accessKey", s.accessKey)
             .put("trust", s.trustJson())
             .put("name", app.settings.deviceName())
             .put("os", ControllerClient.osName())

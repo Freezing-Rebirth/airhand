@@ -162,6 +162,11 @@
     <string name="fingerprint_learned">未设置，已记住第一次连接时的证书（%1$s…）</string>
     <string name="fingerprint_hint">服务器日志里打印的 SHA-256 指纹（64 位十六进制，可以带冒号）。留空则第一次连接时记住服务器的证书，之后证书变了就拒绝连接（重新保存一次会忘掉记住的证书）</string>
     <string name="fingerprint_invalid">指纹应为 64 位十六进制数字</string>
+    <string name="server_access_key">准入密钥</string>
+    <string name="access_key_none">未设置：服务器没有要求</string>
+    <string name="access_key_saved">已保存（%1$s）</string>
+    <string name="access_key_hint">服务器日志里打印的准入密钥（AIRHAND_ACCESS_KEY）。服务器没配置就留空</string>
+    <string name="access_key_invalid">准入密钥里不能有空格</string>
     <string name="settings_this_device">本机</string>
     <string name="device_name">设备名称</string>
     <string name="device_name_hint">连接时对方看到的名字</string>

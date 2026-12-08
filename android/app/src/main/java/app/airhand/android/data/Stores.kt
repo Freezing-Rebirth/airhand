@@ -72,6 +72,8 @@ data class Settings(
     val server: String = BuildConfig.DEFAULT_SERVER,
     /** 服务器证书指纹，空字符串表示第一次连上时记下服务器的证书（[trustedFp]），之后只认它 */
     val fingerprint: String = BuildConfig.DEFAULT_SERVER_FP,
+    /** 服务器的准入密钥（服务器端 AIRHAND_ACCESS_KEY）；空字符串表示服务器没配置，不带 */
+    val accessKey: String = "",
     /** 没有填指纹时，第一次连上服务器时记下的指纹（Rust 的 serverTrust 事件），和记下它时的服务器地址 */
     val trustedServer: String = "",
     val trustedFp: String = "",
@@ -145,6 +147,7 @@ data class Settings(
     fun toJson(): JSONObject = JSONObject()
         .put("server", server)
         .put("fingerprint", fingerprint)
+        .put("accessKey", accessKey)
         .put("trustedServer", trustedServer)
         .put("trustedFp", trustedFp)
         .put("deviceName", deviceName)
@@ -193,6 +196,7 @@ data class Settings(
             return Settings(
                 server = o.optString("server", d.server).ifBlank { d.server },
                 fingerprint = o.optString("fingerprint", d.fingerprint),
+                accessKey = o.optString("accessKey", ""),
                 trustedServer = o.optString("trustedServer", ""),
                 trustedFp = o.optString("trustedFp", ""),
                 deviceName = o.optString("deviceName", ""),

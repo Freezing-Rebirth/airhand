@@ -102,7 +102,7 @@ final class ControllerClient {
             return
         }
         let cfg: JSON = [
-            "server": s.server, "fingerprint": s.fingerprint, "trust": s.trustJson,
+            "server": s.server, "fingerprint": s.fingerprint, "accessKey": s.accessKey, "trust": s.trustJson,
             "name": AppModel.deviceName(s), "os": AppModel.osName, "identity": IdentityStore.load() ?? NSNull(),
         ]
         do {

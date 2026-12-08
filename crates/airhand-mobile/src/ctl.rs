@@ -34,6 +34,9 @@ pub struct LinkSettings {
     /// 设置里填的证书指纹；空字符串表示第一次连上时记下（见 `airhand_link::net`）
     #[serde(default)]
     pub fingerprint: String,
+    /// 服务器的准入密钥（服务器端 `AIRHAND_ACCESS_KEY`）；空字符串表示服务器没配置，不带
+    #[serde(default)]
+    pub access_key: String,
     /// 之前第一次连上服务器时记下的指纹（Kotlin 保存在设置里，见 [`TRUST_EVENT`]）
     #[serde(default)]
     pub trust: Option<Learned>,
@@ -109,6 +112,7 @@ impl LinkSettings {
             self.name.clone(),
             self.os.clone(),
         )?
+        .with_access_key(self.access_key.trim())
         .with_store(Arc::new(EventTrust { mem, events })))
     }
 }

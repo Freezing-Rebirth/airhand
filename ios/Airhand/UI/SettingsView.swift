@@ -5,6 +5,7 @@ struct SettingsView: View {
     @Bindable var app: AppModel
     @State private var server = ""
     @State private var fingerprint = ""
+    @State private var accessKey = ""
     @State private var name = ""
     @State private var confirmNewCode = false
     @State private var confirmForget = false
@@ -27,8 +28,13 @@ struct SettingsView: View {
         return f.isEmpty ? nil : (Native.checkFingerprint(f) == nil ? nil : L.t("fingerprint_invalid"))
     }
 
+    private var keyError: String? {
+        accessKey.trimmingCharacters(in: .whitespaces).contains(where: \.isWhitespace) ? L.t("access_key_invalid") : nil
+    }
+
     private var dirty: Bool {
         server.trimmingCharacters(in: .whitespaces) != app.settings.server || fingerprint.trimmingCharacters(in: .whitespaces) != app.settings.fingerprint
+            || accessKey.trimmingCharacters(in: .whitespaces) != app.settings.accessKey
             || name.trimmingCharacters(in: .whitespaces) != app.settings.deviceName
     }
 
@@ -49,6 +55,15 @@ struct SettingsView: View {
                         } else if fingerprint.isEmpty {
                             Text(app.settings.trustFp.map { L.t("fingerprint_learned", String($0.prefix(12))) } ?? L.t("fingerprint_none"))
                                 .font(.caption).foregroundStyle(Theme.sub)
+                        }
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        TextField(L.t("server_access_key"), text: $accessKey, prompt: Text(L.t("access_key_none")))
+                            .textInputAutocapitalization(.never).autocorrectionDisabled().font(.callout.monospaced())
+                        if let e = keyError {
+                            Text(e).font(.caption).foregroundStyle(Theme.bad)
+                        } else {
+                            Text(L.t("access_key_hint")).font(.caption).foregroundStyle(Theme.sub)
                         }
                     }
                 } header: {
@@ -80,7 +95,7 @@ struct SettingsView: View {
                 if dirty {
                     Section {
                         Button(L.t("save")) { save() }
-                            .disabled(serverError != nil || fpError != nil)
+                            .disabled(serverError != nil || fpError != nil || keyError != nil)
                             .frame(maxWidth: .infinity)
                             .font(.headline)
                     } footer: {
@@ -216,6 +231,7 @@ struct SettingsView: View {
     private func load() {
         server = app.settings.server
         fingerprint = app.settings.fingerprint
+        accessKey = app.settings.accessKey
         name = app.settings.deviceName
         hostCode = SavedHostCode.load()
         paired = PairingFile.pairedCount
@@ -232,6 +248,7 @@ struct SettingsView: View {
         }
         s.server = newServer
         s.fingerprint = newFp
+        s.accessKey = accessKey.trimmingCharacters(in: .whitespaces)
         s.deviceName = name.trimmingCharacters(in: .whitespaces)
         app.settings = s
         app.closeSession()
