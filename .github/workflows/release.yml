@@ -48,6 +48,8 @@ on:
     tags:
       - "v[0-9]+.[0-9]+.[0-9]+"
       - "v[0-9]+.[0-9]+.[0-9]+-*"
+  # 手动触发也走同一套流程（fork 的 tag 推送有时不触发，或者想重跑一次时用）：ref 要选 tag
+  workflow_dispatch:
 
 permissions:
   contents: read
