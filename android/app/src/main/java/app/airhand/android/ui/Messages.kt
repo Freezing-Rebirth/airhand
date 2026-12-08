@@ -46,6 +46,7 @@ object Messages {
         "incompatible" -> if ((p.server ?: 0) > (p.client ?: 0)) R.string.problem_incompatible_update_app
         else R.string.problem_incompatible_update_server
         "serverLost" -> R.string.problem_server_lost
+        "noServer" -> R.string.problem_no_server
         "notConnected" -> R.string.problem_not_connected
         "invalidCode" -> R.string.problem_invalid_code
         "codeNotFound" -> R.string.problem_code_not_found

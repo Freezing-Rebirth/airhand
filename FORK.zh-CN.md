@@ -6,6 +6,24 @@
 
 目标就是 issue [#135](https://github.com/sqlpxc/airhand/issues/135) 里最小的一层：准入，不做并发配额和带宽上限。
 
+## 私人版：客户端不带任何服务器
+## 私人版：客户端不带任何服务器
+
+安装包里**不编译服务器地址和证书指纹**（`AIRHAND_SERVER` / `AIRHAND_SERVER_FP` 留空就是空字符串）：
+
+- 客户端第一次打开时，服务器是空的，连接状态显示「还没有设置中转服务器」，设置 → 服务器里填地址、指纹（可选）、准入密钥（可选）三项，连接随即重连
+- `config.toml` 的 `server` / `server_fp` / `access_key` 照旧，可以手改
+- Android / iOS 一样：地址空着就不启动，界面上提示去设置里填
+- 构建时想给某一批人预置默认值也行，设 `AIRHAND_SERVER` / `AIRHAND_SERVER_FP` 即可
+
+服务端这边反过来要「自己说清楚」：启动日志会打一行客户端要填的三项——
+
+```
+INFO airhand_server: client settings — server: 203.0.113.10:4433 · fingerprint: AF:E1:…:4B:1C · access key: 4f0c…a51b
+```
+
+地址来自可选的 `AIRHAND_ADVERTISE=host:port`（服务器不知道自己对外是哪个地址），指纹和准入密钥是它自己生成/配置的那两个。三项复制到客户端就能用。
+
 ## 服务器端
 
 | 变量 | 值 | 行为 |

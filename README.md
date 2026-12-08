@@ -103,7 +103,7 @@ The certificate and the control-code database live in `data/`. **Keep that direc
 
 ### 2. Build the client
 
-Compile in the server address and the fingerprint from step 1.
+Compile in the server address and the fingerprint from step 1 — or leave both out: clients from this fork ship with **no server at all**, and each user enters one in Settings → Server.
 
 Windows (PowerShell):
 

@@ -79,6 +79,11 @@ class ControllerClient(private val settings: SettingsStore) {
     private fun startLocked() {
         if (handle != 0L) return
         val s = settings.value
+        // 私人版不带默认服务器：还没填就不要启动，界面上显示"未设置"
+        if (s.server.isBlank()) {
+            _server.value = ServerState.Disconnected(Problem("noServer"))
+            return
+        }
         val cfg = JSONObject()
             .put("server", s.server)
             .put("fingerprint", s.fingerprint)

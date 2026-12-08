@@ -23,6 +23,7 @@
 | `AIRHAND_NEW_CODES_PER_IP` | `30` | 同一个 IPv4 地址 / IPv6 的 /48 每 10 分钟最多分配几个新控制码（取回原来的控制码不算） |
 | `AIRHAND_CONNECTS_PER_MINUTE` | `6` | 同一个 IPv4 地址 / IPv6 的 /64 一分钟内最多向同一台被控端发起几次连接（不低于 `AIRHAND_MAX_SESSIONS`；很多控制端共用一个出口 IP 连同一台被控端时调大） |
 | `AIRHAND_MAX_FILE_SIZE` | `50MiB` | 剪贴板传文件时，一次粘贴经中转最多传多少（可以写 `512KiB`、`2GiB` 或字节数；`0`：中转不传文件；`unlimited`：不限）。两端直连通着时不经中转，不受它限制。服务器只看得到密文，按单条流兜底，这是资源上的限制，不是安全边界 |
+| `AIRHAND_ADVERTISE` | 空 | 服务器对外的地址 `host:port`，只用于启动日志里那条「客户端要填的三项」（服务器地址 / 证书指纹 / 准入密钥），不影响监听 |
 | `AIRHAND_ACCESS_KEY` | 空（不校验） | 准入密钥（API key）：设置之后，客户端必须在 Hello 里带上同样的值才能注册控制码、发起会话，否则在 Hello 之后被关掉。写 `generate` 让服务器生成一把 32 字节的随机密钥，存进证书旁边的 `access-key.txt` 并打印在启动日志里（重启之后还是它，删了 `data/` 就换新的）。留空 / `off`：不校验，谁都能用，和以前的版本一样。桌面客户端在设置 → 服务器里填，网页控制台是 `AIRHAND_ACCESS_KEY`；Android / iOS 客户端还没有这一项 |
 | `RUST_LOG` | `info` | 日志级别 |
 

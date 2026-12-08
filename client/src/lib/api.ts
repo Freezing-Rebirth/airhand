@@ -80,6 +80,8 @@ export type Problem =
   | { kind: "serverUnreachable"; detail: string }
   | { kind: "certMismatch" }
   | { kind: "incompatible"; server: number; client: number }
+  /** 还没有设置中转服务器（私人版的客户端不编译地址进去） */
+  | { kind: "noServer" }
   /** 服务器配置了准入密钥（API key），本机没填或者填得不对 */
   | { kind: "accessDenied" }
   | { kind: "serverLost"; detail: string }

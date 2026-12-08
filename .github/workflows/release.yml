@@ -96,14 +96,14 @@ jobs:
           base="${BASH_REMATCH[1]}"
           if [ -n "${BASH_REMATCH[2]}" ]; then prerelease=true; else prerelease=false; fi
 
+          # 私人版：两个变量都可以留空——留空时安装包里不带任何服务器地址/指纹，用户装好之后自己填
           if [ -z "$AIRHAND_SERVER" ]; then
-            echo "::error::Repository variable AIRHAND_SERVER is not set (Settings → Secrets and variables → Actions → Variables)"
-            exit 1
+            echo "::warning::AIRHAND_SERVER is not set: these builds carry no default relay server; users enter their own in Settings → Server"
           fi
-          # 与客户端编译时的检查相同：64 位十六进制，允许 ':' 和空白
+          # 与客户端编译时的检查相同：64 位十六进制，允许 ':' 和空白；留空也可以
           fp_digits="$(printf '%s' "$AIRHAND_SERVER_FP" | tr -d ' :\t\r\n')"
-          if [[ ! "$fp_digits" =~ ^[0-9A-Fa-f]{64}$ ]]; then
-            echo "::error::Repository variable AIRHAND_SERVER_FP must be the server certificate's SHA-256 fingerprint (64 hex digits)"
+          if [ -n "$fp_digits" ] && [[ ! "$fp_digits" =~ ^[0-9A-Fa-f]{64}$ ]]; then
+            echo "::error::Repository variable AIRHAND_SERVER_FP must be the server certificate's SHA-256 fingerprint (64 hex digits), or empty"
             exit 1
           fi
 
@@ -122,7 +122,11 @@ jobs:
             echo "### Airhand $version"
             echo "- Pre-release: $prerelease"
             # 不打印服务器地址：公开仓库的 run summary 谁都看得到（地址已经编译进安装包，不在这里重复暴露）
-            echo "- Server: from the repository variable"
+            if [ -z "$AIRHAND_SERVER" ]; then
+              echo "- Server: not built in (users enter their own)"
+            else
+              echo "- Server: from the repository variable"
+            fi
             echo "- Updates from: \`$AIRHAND_UPDATE_REPO\`"
             echo "- Docker images: \`$registry/airhand-server\`, \`$registry/airhand-web\`"
           } >> "$GITHUB_STEP_SUMMARY"

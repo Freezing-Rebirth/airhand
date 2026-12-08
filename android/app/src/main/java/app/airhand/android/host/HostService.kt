@@ -106,6 +106,11 @@ class HostService : Service() {
 
     private fun startNative() {
         val s = app.settings.value
+        // 私人版不带默认服务器：还没填就不能共享（控制端也没法连上来）
+        if (s.server.isBlank()) {
+            Log.w(TAG, "no relay server configured; not starting the host")
+            return
+        }
         val saved = app.hostCodes.load()
         val cfg = JSONObject()
             .put("server", s.server)

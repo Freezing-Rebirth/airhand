@@ -410,6 +410,10 @@ pub async fn connect_signal(
     role: Role,
     first: Option<&ClientMsg>,
 ) -> std::result::Result<Signal, Problem> {
+    // 私人版不带默认服务器：还没填就是 NoServer，不用去解析空地址
+    if cfg.server.trim().is_empty() {
+        return Err(Problem::NoServer);
+    }
     let mismatch = Arc::new(AtomicBool::new(false));
     handshake(cfg, role, first, mismatch.clone())
         .await

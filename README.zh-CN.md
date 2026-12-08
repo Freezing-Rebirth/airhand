@@ -88,6 +88,7 @@ flowchart LR
 
 - 一台两端都能访问到的机器，装好 Docker，开放 **UDP 4433**
 - 构建客户端用的 Rust、Node.js 20+ 和 CMake（各平台的依赖见[构建](docs/building.zh-CN.md#依赖)）
+- 客户端的服务器地址、指纹、准入密钥都是装好之后在**设置 → 服务器**里填，不编译进安装包
 
 ### 1. 部署中转服务器
 
@@ -103,7 +104,7 @@ docker compose logs airhand | grep -E "fingerprint|access key"   # 记下证书�
 
 ### 2. 构建客户端
 
-把服务器地址和第 1 步记下的指纹编译进程序。
+服务器地址和指纹可以编译进程序（不填也行：这个分支的客户端默认**不带任何服务器**，装好之后在设置 → 服务器里填）。
 
 Windows（PowerShell）：
 

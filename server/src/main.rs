@@ -15,6 +15,7 @@
 //!   （不低于 `AIRHAND_MAX_SESSIONS`；带重连凭证的也算）
 //! * `AIRHAND_MAX_FILE_SIZE` 剪贴板传文件时一次粘贴经中转最多传多少，默认 `50MiB`（可以写 `512KiB`、`2GiB`、字节数；
 //!   `0`：中转不传文件，只能走直连；`unlimited`：不限）。直连通着时不受它限制（见 `airhand_proto::files`）
+//! * `AIRHAND_ADVERTISE`    服务器自己对外的地址（`host:port`），只用来在启动日志里打印"客户端要填的三项"，不影响监听
 //! * `AIRHAND_ACCESS_KEY`    准入密钥（API key）：不设置 / 空 / `off` 就不校验（和以前的版本一样，谁都能用）；
 //!   `generate` 生成一把 32 字节的随机密钥存到证书旁边的 `access-key.txt`（重启之后还是它，日志里打印出来）；
 //!   写具体的值就用它。配置之后客户端必须带同样的值才能注册、连会话，否则在 Hello 之后被关掉
@@ -244,6 +245,17 @@ async fn main() -> Result<()> {
             "access key: required — clients must send the same AIRHAND_ACCESS_KEY or they're refused after Hello"
         ),
     }
+    // 客户端不编译任何服务器信息（私人版），装好之后要手填这三项
+    let advertise = std::env::var("AIRHAND_ADVERTISE")
+        .ok()
+        .map(|v| v.trim().to_string())
+        .filter(|v| !v.is_empty());
+    info!(
+        "client settings — server: {} · fingerprint: {} · access key: {}",
+        advertise.as_deref().unwrap_or("<set AIRHAND_ADVERTISE=host:port>"),
+        cert.fingerprint,
+        access_key.as_deref().unwrap_or("<not required>")
+    );
 
     // 收发缓冲区调大了的 socket（见 airhand_link::udp；Linux 上还要在宿主机上调大 net.core.rmem_max / wmem_max）
     let socket = airhand_link::udp::bind(listen, false)

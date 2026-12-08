@@ -487,7 +487,7 @@ function ServerPage() {
               title={t("server.address")}
               desc={
                 <>
-                  <span className="mono">{app.server}</span>
+                  <span className="mono">{app.server || t("server.notSet")}</span>
                   {!app.pinned && (
                     <span className="badge warn" title={t("server.unpinnedHint")}>
                       {t("server.unpinned")}

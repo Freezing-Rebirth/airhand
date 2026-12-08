@@ -32,6 +32,8 @@ pub enum Problem {
     Incompatible { server: u16, client: u16 },
     /// 服务器配置了准入密钥（API key），这台电脑没填或者填得不对：服务器拒绝连接
     AccessDenied,
+    /// 还没有设置中转服务器地址（私人版不编译任何地址进去，装好之后要自己填）
+    NoServer,
     /// 与服务器的连接断开了，或者连上之后出错
     ServerLost { detail: String },
 
@@ -107,7 +109,10 @@ impl Problem {
 
     /// 重试也不会好的问题（版本不一致），应该放慢重连
     pub fn is_fatal(&self) -> bool {
-        matches!(self, Problem::Incompatible { .. } | Problem::AccessDenied)
+        matches!(
+            self,
+            Problem::Incompatible { .. } | Problem::AccessDenied | Problem::NoServer
+        )
     }
 
     /// 对方有意结束的会话，要用户来决定的问题（身份变了、要配对码……），
@@ -143,6 +148,7 @@ impl fmt::Display for Problem {
                     "protocol version mismatch (server {server}, client {client})"
                 )
             }
+            Problem::NoServer => f.write_str("no relay server is configured (Settings → Server)"),
             Problem::AccessDenied => {
                 f.write_str("the server rejected this computer: wrong or missing access key")
             }
