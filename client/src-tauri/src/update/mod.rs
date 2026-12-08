@@ -2,8 +2,7 @@
 //!
 //! * **更新源**：构建时的环境变量 `AIRHAND_UPDATE_REPO`（`owner/repo`，见 [`REPO`]）。发布流程
 //!   （`.github/workflows/release.yml`）把它设成仓库自己（`sqlpxc/airhand`），发布的客户端就从这个仓库的 Releases 更新。
-//!   没有设置时（自己构建的）不检查更新：发布的安装包里编译进去的是发布者的中转服务器，自己部署了服务器的人
-//!   装上它就连到别人的服务器上去了；
+//!   没有设置时用 [`FORK_REPO`]（私人版自己的 fork）：这个分支的客户端不编译任何服务器，更新只换程序，不会把人带到别人的服务器上；
 //! * **通道**（[`Channel`]）：正式版（默认）只看正式发布的版本（GitHub 上没有标成 Pre-release、版本号不带 `-rc.N`）；
 //!   预发布版也看 Pre-release，哪个版本号大就用哪个。只往新版本升级：从预发布版换回正式版不会降级，
 //!   等比现在新的正式版出来了再升级；
@@ -33,8 +32,12 @@ pub use install::{Target, open_url};
 /// 没有设置（或者是空的）时为 `None`：不检查更新
 pub const REPO: Option<&str> = match option_env!("AIRHAND_UPDATE_REPO") {
     Some(r) if !r.is_empty() => Some(r),
-    _ => None,
+    // 私人版：没显式指定时也从自己的 fork 检查更新（上游在这里是 None，即不检查）
+    _ => Some(FORK_REPO),
 };
+
+/// 私人版的更新仓库（`AIRHAND_UPDATE_REPO` 没设置时用它）
+pub const FORK_REPO: &str = "Freezing-Rebirth/airhand";
 
 // 写错了在编译时就报错（拼进 URL 里，只允许 GitHub 用户名、仓库名里的字符）
 const _: () = assert!(

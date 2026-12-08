@@ -15,6 +15,7 @@
 - `config.toml` 的 `server` / `server_fp` / `access_key` 照旧，可以手改
 - Android / iOS 一样：地址空着就不启动，界面上提示去设置里填
 - 构建时想给某一批人预置默认值也行，设 `AIRHAND_SERVER` / `AIRHAND_SERVER_FP` 即可
+- **更新源**默认就是 `Freezing-Rebirth/airhand`（`AIRHAND_UPDATE_REPO` 不设置时用它，桌面 / Android / iOS 三端一致），装的客户端以后从你自己的 Releases 升级，不会连到上游
 
 服务端这边反过来要「自己说清楚」：启动日志会打一行客户端要填的三项——
 

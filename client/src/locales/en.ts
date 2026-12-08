@@ -44,7 +44,7 @@ const en: Record<MsgKey, Msg> = {
   "server.fingerprint": "Certificate fingerprint",
   "server.optional": "optional",
   "server.fingerprintPlaceholder": "SHA-256 fingerprint printed in the server log",
-  "server.notSet": "Not set: click Change and enter your own server",
+  "server.notSet": "Not set",
   "server.accessKey": "Access key",
   "server.accessKeyPlaceholder": "API key printed in the server log",
   "server.accessKeyHint": "Fill in the same key the server has in AIRHAND_ACCESS_KEY; leave it empty when the server doesn't require one",
@@ -526,7 +526,7 @@ const en: Record<MsgKey, Msg> = {
 
   "problem.serverUnreachable": "Can't connect to the server: {detail}",
   "problem.certMismatch": "The server certificate doesn't match the pinned fingerprint (or the one remembered on the first connection). Someone may be intercepting the connection. If the server really got a new certificate, enter its new fingerprint (on the desktop, in Settings → Server, or delete the remembered [server_trust] in config.toml; AIRHAND_SERVER_FP / server-trust.txt for the web console)",
-  "problem.noServer": "No relay server is configured yet: open Settings → Server and enter your own (this build ships without one)",
+  "problem.noServer": "No server set",
   "problem.accessDenied": "The server refused this computer: the access key is missing or wrong (copy the AIRHAND_ACCESS_KEY printed in the server log)",
   "problem.incompatible": (p) =>
     Number(p.server) > Number(p.client)

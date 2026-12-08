@@ -28,7 +28,7 @@ settings:
     AIRHAND_SERVER: ""
     AIRHAND_SERVER_FP: ""
     # 检查更新用的 GitHub 仓库（owner/repo，见 Airhand/Core/Updater.swift）。发布流程设成仓库自己；空的不检查更新
-    AIRHAND_UPDATE_REPO: ""
+    AIRHAND_UPDATE_REPO: "Freezing-Rebirth/airhand"
     APP_GROUP: group.app.airhand.ios
 
 targets:
