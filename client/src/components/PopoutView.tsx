@@ -86,7 +86,6 @@ function PopoutView({ s, p, display, gamePaused }: { s: RemoteSession; p: Popout
           <div className="overlay-card">
             {s.state === "closed" ? <IconWarn size={28} /> : <span className="spinner large" />}
             <div className="overlay-title">{sessionStateText(s)}</div>
-            {s.state === "closed" && <div className="muted small">{t("session.popoutClosedHint")}</div>}
           </div>
         </div>
       )}

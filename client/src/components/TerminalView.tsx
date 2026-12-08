@@ -60,10 +60,7 @@ export function TerminalView({ s }: { s: TerminalSession }) {
             <IconTerminal size={15} className="addr-kind" />
             <span className="host">{title}</span>
           </div>
-          <span
-            className="addr-code"
-            title={s.safety ? `${t("session.safety", { code: s.safety })} · ${t("session.safetyHint")}` : undefined}
-          >
+          <span className="addr-code">
             {fmtCode(s.code)}
           </span>
           <div className="addr-stats">
@@ -190,7 +187,6 @@ export function TerminalView({ s }: { s: TerminalSession }) {
               <div className="overlay-card">
                 <span className="spinner large" />
                 <div className="overlay-title">{t("session.waiting")}</div>
-                <div className="muted small">{t("session.waitingHint")}</div>
                 <div className="overlay-actions">
                   <button className="ghost-btn" onClick={() => closeTab(s.id)}>
                     {t("session.close")}

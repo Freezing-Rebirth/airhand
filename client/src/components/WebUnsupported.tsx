@@ -37,7 +37,6 @@ export function WebUnsupported({ reason }: { reason: Unsupported }) {
                   <a className="primary-btn large link-btn" href={https.href}>
                     {https.href}
                   </a>
-                  <p className="field-hint">{t("web.insecure.cert")}</p>
                 </>
               ) : (
                 <>

@@ -113,7 +113,7 @@ export function QualityPanel({ s, onClose }: { s: RemoteSession; onClose: () => 
             ))}
           </div>
 
-          <Label text={t("quality.bitrate")} hint={`0.5 ~ 100 Mbps · ${t("quality.idleHint")}`} />
+          <Label text={t("quality.bitrate")} />
           <div className="qp-bitrate">
             <input
               type="range"
@@ -132,7 +132,7 @@ export function QualityPanel({ s, onClose }: { s: RemoteSession; onClose: () => 
             <span className="qp-value">{fmtKbps(draftKbps)}</span>
           </div>
 
-          <Label text={t("quality.adaptive")} hint={t("quality.adaptiveHint")} htmlFor={adaptiveId} />
+          <Label text={t("quality.adaptive")} htmlFor={adaptiveId} />
           <input
             id={adaptiveId}
             type="checkbox"
@@ -162,7 +162,7 @@ export function QualityPanel({ s, onClose }: { s: RemoteSession; onClose: () => 
 
           {/* 本机显示的偏好，不发给对方；所有连接通用（见 store.ts） */}
           <div className="qp-section">{t("quality.local")}</div>
-          <Label text={t("quality.enhance")} hint={t("quality.enhance.hint")} />
+          <Label text={t("quality.enhance")} />
           <div className="segmented">
             {ENHANCE_LEVELS.map((l) => (
               <button key={l} className={enhance === l ? "active" : ""} onClick={() => store.setEnhance(l)}>

@@ -283,7 +283,7 @@ export function SessionView({ s }: { s: RemoteSession }) {
           )}
           <span
             className="addr-code"
-            title={s.safety ? `${t("session.safety", { code: s.safety })} · ${t("session.safetyHint")}` : undefined}
+            title={s.safety ? t("session.safety", { code: s.safety }) : undefined}
           >
             {fmtCode(s.code)}
           </span>
@@ -390,10 +390,6 @@ export function SessionView({ s }: { s: RemoteSession }) {
                       <label className="dd-item toggle">
                         <span>
                           {t("session.showAll")}
-                          <span className="muted small block">{t("session.showAllHint")}</span>
-                          {s.displays.length > s.maxStreams && (
-                            <span className="muted small block">{t("session.showAllLimit", { n: s.maxStreams })}</span>
-                          )}
                         </span>
                         <input
                           type="checkbox"
@@ -405,7 +401,6 @@ export function SessionView({ s }: { s: RemoteSession }) {
                           }}
                         />
                       </label>
-                      <div className="dd-foot muted small">{t("session.popOutHint")}</div>
                     </>
                   )}
                 </Dropdown>
@@ -491,12 +486,6 @@ export function SessionView({ s }: { s: RemoteSession }) {
                 <label className="dd-item toggle">
                   <span>
                     {t("session.clipSync")}
-                    <span className="muted small block">
-                      {t(api.kind === "web" ? "session.clipSyncHintWeb" : "session.clipSyncHint")}
-                    </span>
-                    <span className="muted small block">
-                      {t(api.kind === "web" ? "session.clipFilesHintWeb" : "session.clipFilesHint")}
-                    </span>
                   </span>
                   <input
                     type="checkbox"
@@ -514,7 +503,6 @@ export function SessionView({ s }: { s: RemoteSession }) {
                 >
                   <span>
                     {t("session.clipType")}
-                    <span className="muted small block">{t("session.clipTypeHint")}</span>
                   </span>
                 </button>
               </Dropdown>
@@ -538,7 +526,6 @@ export function SessionView({ s }: { s: RemoteSession }) {
                 <label className="dd-item toggle">
                   <span>
                     {t("session.playSound")}
-                    <span className="muted small block">{audioHint(s)}</span>
                   </span>
                   <input
                     type="checkbox"
@@ -550,8 +537,6 @@ export function SessionView({ s }: { s: RemoteSession }) {
                 <label className={`dd-item toggle ${s.audioEnabled ? "" : "disabled"}`}>
                   <span>
                     {t("session.avSync")}
-                    <span className="muted small block">{t("session.avSyncHint")}</span>
-                    <span className="muted small block">{syncHint(s)}</span>
                   </span>
                   <input
                     type="checkbox"
@@ -626,7 +611,6 @@ export function SessionView({ s }: { s: RemoteSession }) {
                   {privacyUsable(s) && (
                     <>
                       <div className="dd-sep" />
-                      <div className="dd-foot muted small">{t("privacy.note")}</div>
                     </>
                   )}
                 </Dropdown>
@@ -673,7 +657,6 @@ export function SessionView({ s }: { s: RemoteSession }) {
                     </div>
                   ))}
                   <div className="dd-sep" />
-                  <div className="dd-foot muted small">{t("gamepad.note")}</div>
                 </Dropdown>
               )}
             </div>
@@ -781,7 +764,6 @@ export function SessionView({ s }: { s: RemoteSession }) {
               <div className="overlay-card">
                 <span className="spinner large" />
                 <div className="overlay-title">{t("session.waiting")}</div>
-                <div className="muted small">{t("session.waitingHint")}</div>
                 <div className="overlay-actions">
                   <button className="ghost-btn" onClick={() => closeTab(s.id)}>
                     {t("session.close")}
@@ -860,7 +842,6 @@ function MouseMenu({ s, onClose }: { s: RemoteSession; onClose: () => void }) {
             <Icon size={18} />
             <span>
               {t(`mouse.${m}`)}
-              <span className="muted small block">{t(`mouse.${m}.hint`)}</span>
             </span>
           </button>
         );
@@ -869,7 +850,6 @@ function MouseMenu({ s, onClose }: { s: RemoteSession; onClose: () => void }) {
       <label className={`dd-item toggle ${game ? "disabled" : ""}`}>
         <span>
           {t("mouse.localCursor")}
-          <span className="muted small block">{t(game ? "mouse.localCursor.game" : "mouse.localCursor.hint")}</span>
         </span>
         <input
           type="checkbox"
@@ -880,7 +860,6 @@ function MouseMenu({ s, onClose }: { s: RemoteSession; onClose: () => void }) {
         />
       </label>
       <div className="dd-sep" />
-      <div className="dd-foot muted small">{t("mouse.footer")}</div>
     </Dropdown>
   );
 }
@@ -937,13 +916,6 @@ function ScaleMenu({ s, onClose }: { s: RemoteSession; onClose: () => void }) {
       ))}
     </Dropdown>
   );
-}
-
-function audioHint(s: RemoteSession): string {
-  if (!s.audioEnabled) return t("audio.muted");
-  if (s.audioError !== null) return t("notice.audioFailed", { detail: s.audioError });
-  const st = s.audio.stats;
-  return st ? t("audio.jitter", { ms: Math.round(st.targetMs) }) : t("audio.remote");
 }
 
 /** 麦克风打开了、但声音没发过去（本机采集不了，或者对方现在接不了） */
@@ -1004,17 +976,6 @@ function privacyHint(s: RemoteSession): string {
     default:
       return t(mac ? "privacy.offMac" : "privacy.off");
   }
-}
-
-function syncHint(s: RemoteSession): string {
-  if (!s.audioEnabled) return t("sync.needSound");
-  const { skewMs, videoDelayMs, extraMs } = s.syncStats;
-  if (skewMs === null) return t("sync.waiting");
-  const skew = Math.round(skewMs);
-  if (!s.avSync) return skew >= 0 ? t("sync.audioLate", { ms: skew }) : t("sync.videoLate", { ms: -skew });
-  const before = skew >= 0 ? t("sync.wasAudioLate", { ms: skew }) : t("sync.wasVideoLate", { ms: -skew });
-  if (extraMs > 0) return t("sync.audioDelayed", { ms: Math.round(extraMs), before });
-  return t("sync.videoDelayed", { ms: Math.round(videoDelayMs), before });
 }
 
 /** 全屏时切换到其它连接（标签栏藏起来了），仍然保持全屏 */

@@ -23,7 +23,7 @@ import { bestCodec } from "../lib/codec";
 import { deviceTitle, matchDevice, relativeTime } from "../lib/devices";
 import { getLang, useT, type MsgKey } from "../lib/i18n";
 import { problemText, sessionStateText } from "../lib/messages";
-import { CODEC_LABEL, PRESETS, matchPreset, presetDesc, presetName, presetSettings } from "../lib/presets";
+import { PRESETS, matchPreset, presetName, presetSettings } from "../lib/presets";
 import type { RemoteSession } from "../lib/session";
 import { isDesktop, store, useSession, useStore, type Draft } from "../lib/store";
 import {
@@ -244,7 +244,6 @@ function Codes({ host }: { host: HostState }) {
             </span>
             <span className="pairing-text">
               <span className="pairing-label">{t("host.pairing")}</span>
-              <span className="pairing-hint">{t("host.pairingHint")}</span>
             </span>
             <button
               className={`pairing-code ${copied === "pairing" ? "copied" : ""}`}
@@ -294,7 +293,7 @@ function Controllers({ host }: { host: HostState }) {
               <span className="controller-sub">
                 {c.ip}
                 {c.safety && (
-                  <span title={t("host.safetyHint")}>
+                  <span>
                     {" · "}
                     {t("host.safety", { code: c.safety })}
                   </span>
@@ -448,7 +447,6 @@ function ConnectCard() {
             />
           ))}
         </div>
-        <div className="field-hint">{t("connect.hint")}</div>
       </div>
 
       {showPairing && (
@@ -471,7 +469,6 @@ function ConnectCard() {
               if (e.key === "Enter") enter();
             }}
           />
-          <div className="field-hint">{t("connect.pairingHint")}</div>
         </div>
       )}
 
@@ -485,16 +482,12 @@ function ConnectCard() {
               key={p.id}
               className={preset === p.id ? "active" : ""}
               aria-pressed={preset === p.id}
-              title={presetDesc(p.id)}
               onClick={() => store.patchDraft({ preset: p.id })}
               disabled={busy}
             >
               {presetName(p.id)}
             </button>
           ))}
-        </div>
-        <div className="field-hint">
-          {presetDesc(preset)} · {t("connect.prefer", { codec: CODEC_LABEL[codec] })}
         </div>
       </div>
 
@@ -598,9 +591,7 @@ function MyDevices() {
               onKeyDown={(e) => e.key === "Escape" && setQuery("")}
             />
           </label>
-        ) : (
-          <span className="section-hint">{t(saved ? "devices.hint" : "devices.hintWeb")}</span>
-        )}
+        ) : null}
       </div>
 
       {removed && (

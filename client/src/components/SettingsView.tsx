@@ -209,7 +209,6 @@ function CopyButton({ text }: { text: string }) {
 function GeneralPage() {
   const t = useT();
   const app = useStore((s) => s.app);
-  const web = api.kind === "web";
   return (
     <>
       <h1 className="page-title">{t("settings.general")}</h1>
@@ -224,7 +223,7 @@ function GeneralPage() {
         </Row>
       </Group>
       <Group>
-        <Row title={t("settings.name")} desc={t(web ? "settings.nameHintWeb" : "settings.nameHint")}>
+        <Row title={t("settings.name")}>
           <span className="row-value" title={app?.hostname}>
             {app?.hostname || t("common.thisComputer")}
           </span>
@@ -313,9 +312,7 @@ function HostPage({ host }: { host: HostState }) {
       ? t("autostart.notInstalled")
       : autostart?.note === "needsApproval"
         ? t("autostart.needsApproval")
-        : OS === "mac"
-          ? t("autostart.macHint")
-          : t(host.userInstall ? "autostart.userHint" : "autostart.serviceHint");
+        : null;
   return (
     <>
       <h1 className="page-title">{t("settings.host")}</h1>
@@ -343,7 +340,6 @@ function HostPage({ host }: { host: HostState }) {
           {host.lockOnEnd !== null && (
             <ToggleRow
               title={t("lockOnEnd.title")}
-              desc={t("lockOnEnd.hint")}
               checked={host.lockOnEnd}
               onChange={(on) => hostAction({ cmd: "setLockOnEnd", on })}
             />
@@ -351,7 +347,6 @@ function HostPage({ host }: { host: HostState }) {
           {host.remoteTerminal !== null && (
             <ToggleRow
               title={t("remoteTerminal.title")}
-              desc={t("remoteTerminal.hint")}
               checked={host.remoteTerminal}
               onChange={(on) => hostAction({ cmd: "setRemoteTerminal", on })}
             />
@@ -359,7 +354,6 @@ function HostPage({ host }: { host: HostState }) {
           {host.preventSleep !== null && (
             <ToggleRow
               title={t("preventSleep.title")}
-              desc={t("preventSleep.hint")}
               checked={host.preventSleep}
               onChange={(on) => hostAction({ cmd: "setPreventSleep", on })}
             />
@@ -367,7 +361,6 @@ function HostPage({ host }: { host: HostState }) {
           {awdl && (
             <ToggleRow
               title={t("pauseAwdl.title")}
-              desc={t("pauseAwdl.hint")}
               checked={awdl.on}
               disabled={awdl.busy}
               onChange={(on) => hostAction({ cmd: "setPauseAwdl", on })}
@@ -395,14 +388,14 @@ function HostPage({ host }: { host: HostState }) {
 
       {running && (
         <Group title={t("settings.security")}>
-          <Row title={t("host.code")} desc={t("security.codeHint")}>
+          <Row title={t("host.code")}>
             {host.code && <span className="row-value mono">{`${host.code.slice(0, 3)} ${host.code.slice(3)}`}</span>}
             <button className="ghost-btn small" disabled={!host.code} onClick={() => store.setConfirm({ kind: "newCode" })}>
               <IconRefresh size={14} />
               {t("common.change")}
             </button>
           </Row>
-          <Row title={t("host.pairing")} desc={t("security.pairingHint")}>
+          <Row title={t("host.pairing")}>
             {host.pairing && !host.pairingLocked && (
               <span className="row-value mono">{`${host.pairing.slice(0, 3)} ${host.pairing.slice(3)}`}</span>
             )}
@@ -445,15 +438,7 @@ function ServerPage() {
   return (
     <>
       <h1 className="page-title">{t("settings.server")}</h1>
-      <Group
-        title={t("server.title")}
-        foot={
-          <>
-            {t("server.hint")}
-            {api.kind === "web" && <span className="block">{t("server.webHint")}</span>}
-          </>
-        }
-      >
+      <Group title={t("server.title")}>
         <Row
           title={t(`server.${state}`)}
           desc={
@@ -488,11 +473,6 @@ function ServerPage() {
               desc={
                 <>
                   <span className="mono">{app.server || t("server.notSet")}</span>
-                  {!app.pinned && (
-                    <span className="badge warn" title={t("server.unpinnedHint")}>
-                      {t("server.unpinned")}
-                    </span>
-                  )}
                 </>
               }
             >
@@ -561,8 +541,6 @@ function ServerForm({ onCancel, onSaved }: { onCancel: () => void; onSaved: (cfg
   const keyOk = !/[\s\u0000-\u001f\u007f-\u009f]/.test(key);
   const changed = address.trim() !== cfg.server || fp !== cfg.fingerprint || key !== cfg.accessKey;
   const isDefault = address.trim() === cfg.defaultServer && fp === cfg.defaultFingerprint && key === "";
-  // 没有固定指纹、还是这个服务器时，给看第一次连接时记住的证书（可以和服务器日志对一下，一键固定）
-  const remembered = !fp && address.trim() === cfg.server ? cfg.remembered : null;
   const canSave = addressOk && fp !== null && keyOk && changed && !busy;
 
   const save = async () => {
@@ -611,7 +589,7 @@ function ServerForm({ onCancel, onSaved }: { onCancel: () => void; onSaved: (cfg
       <div className="field">
         <label className="field-label" htmlFor={fpId}>
           <span>
-            {t("server.fingerprint")} <span className="field-optional">{t("server.optional")}</span>
+            {t("server.fingerprint")}
           </span>
         </label>
         <textarea
@@ -633,28 +611,13 @@ function ServerForm({ onCancel, onSaved }: { onCancel: () => void; onSaved: (cfg
             }
           }}
         />
-        {fp === null ? (
-          <div className="field-error">{t("server.invalidFingerprint")}</div>
-        ) : (
-          <div className="field-hint">{t(fp ? "server.pinnedHint" : "server.unpinnedEditHint")}</div>
-        )}
-        {remembered && (
-          <div className="remembered">
-            <div className="remembered-head">
-              <span>{t("server.remembered")}</span>
-              <button type="button" className="text-btn" disabled={busy} onClick={() => setFingerprint(remembered)}>
-                {t("server.pinRemembered")}
-              </button>
-            </div>
-            <div className="mono">{remembered}</div>
-          </div>
-        )}
+        {fp === null && <div className="field-error">{t("server.invalidFingerprint")}</div>}
       </div>
 
       <div className="field">
         <label className="field-label" htmlFor={keyId}>
           <span>
-            {t("server.accessKey")} <span className="field-optional">{t("server.optional")}</span>
+            {t("server.accessKey")}
           </span>
         </label>
         <input
@@ -668,14 +631,8 @@ function ServerForm({ onCancel, onSaved }: { onCancel: () => void; onSaved: (cfg
           disabled={busy}
           onChange={(e) => setAccessKey(e.target.value)}
         />
-        {keyOk ? (
-          <div className="field-hint">{t("server.accessKeyHint")}</div>
-        ) : (
-          <div className="field-error">{t("server.invalidAccessKey")}</div>
-        )}
+        {!keyOk && <div className="field-error">{t("server.invalidAccessKey")}</div>}
       </div>
-
-      <div className="field-hint">{t("server.applyHint")}</div>
 
       {error && (
         <div className="alert bad" role="alert">
@@ -689,7 +646,6 @@ function ServerForm({ onCancel, onSaved }: { onCancel: () => void; onSaved: (cfg
           <button
             type="button"
             className="text-btn"
-            title={t("server.useDefaultHint")}
             disabled={busy}
             onClick={() => {
               setAddress(cfg.defaultServer);
@@ -726,7 +682,6 @@ function UpdatesPage({ u }: { u: UpdateStatus }) {
   const updates = api.updates!;
   const release = "release" in u ? u.release : null;
   const pct = u.state === "downloading" && u.total > 0 ? Math.min(100, Math.floor((u.received * 100) / u.total)) : 0;
-  const showRestartHint = u.canInstall && (u.state === "available" || (u.state === "failed" && release));
   return (
     <>
       <h1 className="page-title">{t("settings.updates")}</h1>
@@ -752,11 +707,9 @@ function UpdatesPage({ u }: { u: UpdateStatus }) {
               {t("update.notes")}
             </button>
           )}
-          {showRestartHint && <div className="row-desc">{t("update.restartHint")}</div>}
-          {!u.canInstall && release && <div className="row-desc">{t("update.manualHint")}</div>}
         </div>
       </Group>
-      <Group title={t("update.channel")} foot={t(`update.channelHint.${u.channel}` as const)}>
+      <Group title={t("update.channel")}>
         <Row title={t("update.channel")}>
           <div className="segmented" role="group" aria-label={t("update.channel")}>
             {CHANNELS.map((c) => (
@@ -773,7 +726,6 @@ function UpdatesPage({ u }: { u: UpdateStatus }) {
         </Row>
         <ToggleRow
           title={t("update.auto")}
-          desc={t("update.autoHint")}
           checked={u.autoCheck}
           onChange={(on) => void updates.setAutoCheck(on)}
         />
@@ -846,14 +798,13 @@ function AboutPage() {
         <Logo size={52} />
         <div>
           <div className="about-name">Airhand</div>
-          <div className="row-desc">{t("about.tagline")}</div>
           <div className="row-desc">{t(web ? "about.web" : "about.desktop", { version: app?.version ?? "—" })}</div>
         </div>
       </div>
 
       {/* 设置、本机的控制码、我的设备都在这个文件里 */}
       {app?.configPath && (
-        <Group title={t("menu.config")} foot={t("menu.configHint")}>
+        <Group title={t("menu.config")}>
           <div className="row">
             <div className="row-text">
               <div className="path">{breakablePath(app.configPath)}</div>
@@ -867,7 +818,7 @@ function AboutPage() {
 
       {/* 网页版：浏览器会拦下这些快捷键 */}
       {!web && (
-        <Group title={t("menu.shortcuts")} foot={t("menu.shortcutsHint")}>
+        <Group title={t("menu.shortcuts")}>
           <div className="row">
             <div className="keys-grid">
               <Keys keys={["Ctrl", "T"]}>{t("shortcut.newTab")}</Keys>
@@ -891,7 +842,6 @@ function AboutPage() {
                   {t("about.uninstall")}
                 </span>
               }
-              desc={t("about.uninstallHint")}
             >
               <button className="ghost-btn small" onClick={() => hostAction({ cmd: "uninstall" })}>
                 {t("about.uninstall")}
@@ -905,7 +855,6 @@ function AboutPage() {
                 {t("about.quit")}
               </span>
             }
-            desc={t("about.quitHint")}
           >
             <button className="danger-ghost small" onClick={() => store.setConfirm({ kind: "quit" })}>
               {t("about.quit")}
