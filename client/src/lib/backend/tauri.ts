@@ -70,7 +70,7 @@ const updates: Updates = {
 /** 中转服务器的设置（见 src-tauri/src/config.rs 的 set_server）：保存后本机的被控端和控制台用新的设置重新连接 */
 const serverSettings: ServerSettings = {
   get: () => invoke<ServerConfig>("server_config"),
-  set: (server, fingerprint) => invoke<ServerConfig>("set_server_config", { server, fingerprint }),
+  set: (cfg) => invoke<ServerConfig>("set_server_config", cfg),
 };
 
 /** 本机的被控端（见 src-tauri/src/status.rs 的 HostView、lib.rs 的 Action）：状态由 Rust 维护，托盘菜单里的操作也会发 host-changed */

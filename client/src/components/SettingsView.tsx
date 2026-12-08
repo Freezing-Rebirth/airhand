@@ -570,7 +570,7 @@ function ServerForm({ onCancel, onSaved }: { onCancel: () => void; onSaved: (cfg
     setBusy(true);
     setError(null);
     try {
-      const next = await settings.set(address.trim(), fp, key);
+      const next = await settings.set({ server: address.trim(), fingerprint: fp, accessKey: key });
       onSaved(
         next,
         next.server !== cfg.server || next.fingerprint !== cfg.fingerprint || next.accessKey !== cfg.accessKey,

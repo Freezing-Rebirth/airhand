@@ -248,7 +248,7 @@ export interface ServerSettings {
    * 保存（写进 config.toml），本机的被控端和控制台马上用新的设置重新连接：和控制台之间的连接会断开一下，
    * 会话自己重试。返回换好之后的设置
    */
-  set(server: string, fingerprint: string, accessKey: string): Promise<ServerConfig>;
+  set(cfg: { server: string; fingerprint: string; accessKey: string }): Promise<ServerConfig>;
 }
 
 /** 更新通道（与 Rust 的 update::Channel 对应）：正式版（默认）/ 也升级到预发布版（-rc.N） */
