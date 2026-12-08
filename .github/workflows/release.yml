@@ -121,7 +121,8 @@ jobs:
           {
             echo "### Airhand $version"
             echo "- Pre-release: $prerelease"
-            echo "- Server: \`$AIRHAND_SERVER\`"
+            # 不打印服务器地址：公开仓库的 run summary 谁都看得到（地址已经编译进安装包，不在这里重复暴露）
+            echo "- Server: from the repository variable"
             echo "- Updates from: \`$AIRHAND_UPDATE_REPO\`"
             echo "- Docker images: \`$registry/airhand-server\`, \`$registry/airhand-web\`"
           } >> "$GITHUB_STEP_SUMMARY"
