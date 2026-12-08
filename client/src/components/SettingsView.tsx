@@ -518,10 +518,12 @@ function ServerForm({ onCancel, onSaved }: { onCancel: () => void; onSaved: (cfg
   const [cfg, setCfg] = useState<ServerConfig | null>(null);
   const [address, setAddress] = useState("");
   const [fingerprint, setFingerprint] = useState("");
+  const [accessKey, setAccessKey] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Problem | null>(null);
   const addressId = useId();
   const fpId = useId();
+  const keyId = useId();
 
   useEffect(() => {
     let live = true;
@@ -531,6 +533,7 @@ function ServerForm({ onCancel, onSaved }: { onCancel: () => void; onSaved: (cfg
         setCfg(c);
         setAddress(c.server);
         setFingerprint(c.fingerprint);
+        setAccessKey(c.accessKey);
       },
       (e) => live && setError(toProblem(e)),
     );
@@ -554,19 +557,24 @@ function ServerForm({ onCancel, onSaved }: { onCancel: () => void; onSaved: (cfg
 
   const addressOk = validServer(address);
   const fp = normalizeFingerprint(fingerprint);
-  const changed = address.trim() !== cfg.server || fp !== cfg.fingerprint;
-  const isDefault = address.trim() === cfg.defaultServer && fp === cfg.defaultFingerprint;
+  const key = accessKey.trim();
+  const keyOk = !/[\s\u0000-\u001f\u007f-\u009f]/.test(key);
+  const changed = address.trim() !== cfg.server || fp !== cfg.fingerprint || key !== cfg.accessKey;
+  const isDefault = address.trim() === cfg.defaultServer && fp === cfg.defaultFingerprint && key === "";
   // 没有固定指纹、还是这个服务器时，给看第一次连接时记住的证书（可以和服务器日志对一下，一键固定）
   const remembered = !fp && address.trim() === cfg.server ? cfg.remembered : null;
-  const canSave = addressOk && fp !== null && changed && !busy;
+  const canSave = addressOk && fp !== null && keyOk && changed && !busy;
 
   const save = async () => {
     if (!canSave || fp === null) return;
     setBusy(true);
     setError(null);
     try {
-      const next = await settings.set(address.trim(), fp);
-      onSaved(next, next.server !== cfg.server || next.fingerprint !== cfg.fingerprint);
+      const next = await settings.set(address.trim(), fp, key);
+      onSaved(
+        next,
+        next.server !== cfg.server || next.fingerprint !== cfg.fingerprint || next.accessKey !== cfg.accessKey,
+      );
     } catch (e) {
       setError(toProblem(e));
       setBusy(false);
@@ -643,6 +651,30 @@ function ServerForm({ onCancel, onSaved }: { onCancel: () => void; onSaved: (cfg
         )}
       </div>
 
+      <div className="field">
+        <label className="field-label" htmlFor={keyId}>
+          <span>
+            {t("server.accessKey")} <span className="field-optional">{t("server.optional")}</span>
+          </span>
+        </label>
+        <input
+          id={keyId}
+          className={`text-input mono ${keyOk ? "" : "invalid"}`}
+          value={accessKey}
+          placeholder={t("server.accessKeyPlaceholder")}
+          spellCheck={false}
+          autoComplete="off"
+          autoCapitalize="off"
+          disabled={busy}
+          onChange={(e) => setAccessKey(e.target.value)}
+        />
+        {keyOk ? (
+          <div className="field-hint">{t("server.accessKeyHint")}</div>
+        ) : (
+          <div className="field-error">{t("server.invalidAccessKey")}</div>
+        )}
+      </div>
+
       <div className="field-hint">{t("server.applyHint")}</div>
 
       {error && (
@@ -662,6 +694,7 @@ function ServerForm({ onCancel, onSaved }: { onCancel: () => void; onSaved: (cfg
             onClick={() => {
               setAddress(cfg.defaultServer);
               setFingerprint(cfg.defaultFingerprint);
+              setAccessKey("");
             }}
           >
             {t("server.useDefault")}

@@ -112,6 +112,9 @@ pub struct Config {
     /// 一次粘贴（剪贴板里的一个文件公告）经中转最多传这么多字节的内容（`None`：不限；`Some(0)`：中转不传文件，
     /// 只能走直连）。在版本握手里告诉客户端（`ServerHello::file_limit`）；服务器按单条文件流兜底（见 [`relay`]）
     pub file_limit: Option<u64>,
+    /// 准入密钥（`AIRHAND_ACCESS_KEY`）：`None` 不校验，和以前的版本一样；`Some` 时客户端必须在
+    /// [`ClientHello::access_key`] 里带上同样的值，否则回 `ServerHello::access_key_ok = Some(false)` 并关闭连接
+    pub access_key: Option<String>,
 }
 
 impl Config {
@@ -323,12 +326,37 @@ impl Broker {
             role,
             mut name,
             mut os,
+            access_key,
         } = framing::decode_known(&buf).context("the first message must be Hello")?;
-        write_msg(&mut send, &ServerHello::new(self.cfg.file_limit)).await?;
+        // 准入密钥：服务器没配置就不校验（和以前的版本一样）；配置了就要求 Hello 里带上同样的值。
+        // 猜错的来源和有猜控制码一样的额度，额度用完之后不再试
+        let blocked = self.failure_count(peer.ip()) >= limits::FAIL_LIMIT;
+        let auth = self.cfg.access_key.as_deref().map(|want| {
+            !blocked
+                && access_key
+                    .as_deref()
+                    .is_some_and(|got| tokens::ct_eq(got.as_bytes(), want.as_bytes()))
+        });
+        let hello = match auth {
+            Some(ok) => ServerHello::new(self.cfg.file_limit).with_key_result(ok),
+            None => ServerHello::new(self.cfg.file_limit),
+        };
+        write_msg(&mut send, &hello).await?;
         if version != SIGNAL_VERSION {
             info!(%peer, version, "rejected client: signal version mismatch");
             send.finish()?;
             // 等 Hello 被确认送达再关闭，不靠固定延时。
+            let _ = timeout(HANDSHAKE_TIMEOUT, send.stopped()).await;
+            return Ok(());
+        }
+        if auth == Some(false) {
+            // 没带密钥也算一次失败：陌生人可以一直试，但有额度
+            self.record_failure(peer.ip());
+            info!(
+                %peer,
+                blocked, "rejected client: wrong or missing access key"
+            );
+            send.finish()?;
             let _ = timeout(HANDSHAKE_TIMEOUT, send.stopped()).await;
             return Ok(());
         }

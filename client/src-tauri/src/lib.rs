@@ -747,8 +747,9 @@ async fn set_server_config(
     state: tauri::State<'_, AppState>,
     server: String,
     fingerprint: String,
+    access_key: String,
 ) -> Result<config::ServerConfig, Problem> {
-    let choice = config::ServerChoice::new(&server, &fingerprint)
+    let choice = config::ServerChoice::new_with_key(&server, &fingerprint, &access_key)
         .map_err(|e| Problem::failed(format!("{e:#}")))?;
     // Windows 安装版：配置文件由服务里的被控端维护（托盘没有写权限），经命名管道交给它写、换服务器。
     // 它换好了在状态里告诉托盘，托盘这边（控制台）再换过去（见 winsvc::ipc 的 AgentStatus::server）
@@ -763,6 +764,7 @@ async fn set_server_config(
                     link.send(winsvc::ipc::ToAgent::SetServer {
                         server: choice.server.clone(),
                         fingerprint: choice.fingerprint.clone(),
+                        access_key: choice.access_key.clone(),
                     })
                 }
                 _ => {

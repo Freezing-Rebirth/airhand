@@ -48,6 +48,10 @@ export default {
   "server.fingerprint": "证书指纹",
   "server.optional": "可选",
   "server.fingerprintPlaceholder": "服务器日志里打印的 SHA-256 指纹",
+  "server.accessKey": "准入密钥",
+  "server.accessKeyPlaceholder": "服务器日志里打印的 API key",
+  "server.accessKeyHint": "服务器配置了准入密钥（AIRHAND_ACCESS_KEY）时填同一把；服务器没配置就留空",
+  "server.invalidAccessKey": "准入密钥里不能有空白",
   "server.invalidAddress": "格式应为 地址:端口，例如 relay.example.com:4433（IPv6 地址写在方括号里）",
   "server.invalidFingerprint": "指纹应为 64 位十六进制数字（可以用冒号或空格分隔）",
   "server.pinnedHint": "只认这个证书：服务器的证书对不上就拒绝连接，别人冒充不了服务器",
@@ -536,6 +540,7 @@ export default {
   // 问题（类型，见 Rust 的 problem.rs）：与中转服务器的连接
   "problem.serverUnreachable": "无法连接服务器：{detail}",
   "problem.certMismatch": "服务器证书与固定的指纹（或第一次连接时记住的证书）不一致，连接可能被人拦截。服务器确实换了证书的话，填上新证书的指纹（桌面版在设置 → 服务器里修改，或者删掉 config.toml 里记住的 [server_trust]；网页控制台是 AIRHAND_SERVER_FP / server-trust.txt）",
+  "problem.accessDenied": "服务器拒绝这台电脑：没有填准入密钥，或者填得不对（传到日志里打印的 AIRHAND_ACCESS_KEY）",
   "problem.incompatible": (p) =>
     Number(p.server) > Number(p.client) ? "与服务器版本不兼容：服务器较新，请更新 Airhand" : "与服务器版本不兼容：服务器较旧，请更新服务器",
   "problem.serverLost": "与服务器的连接已断开：{detail}",

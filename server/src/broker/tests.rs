@@ -183,6 +183,7 @@ fn test_config(db: Option<std::path::PathBuf>) -> Config {
         new_codes_per_ip: 1000,
         connects_per_minute: 1000,
         file_limit: Some(Config::DEFAULT_FILE_LIMIT),
+        access_key: None,
     }
 }
 
@@ -313,6 +314,7 @@ async fn the_client_reports_the_servers_signal_version() {
             &ServerHello {
                 version,
                 file_limit: None,
+                ..ServerHello::new(None)
             },
         )
         .await
@@ -2425,4 +2427,35 @@ async fn video_takes_the_direct_path_and_falls_back_to_the_relay() {
     let frames = frames.load(Ordering::Relaxed);
     assert!(frames > 100, "{frames}");
     drop(svc);
+}
+
+/// 配置了准入密钥的服务器：不带、带错都在 Hello 之后被拒绝，带对了照常注册
+#[tokio::test]
+async fn an_access_key_is_required_when_configured() {
+    const KEY: &str = "correct horse battery staple";
+    let mut cfg = test_config(None);
+    cfg.access_key = Some(KEY.to_string());
+    let (broker, base) = start_cfg(cfg).await;
+    let msg = ClientMsg::Register {
+        reclaim: None,
+        keep: false,
+        rekey: false,
+    };
+
+    for (what, key) in [("missing", ""), ("wrong", "nope")] {
+        match connect_signal(&base.clone().with_access_key(key), Role::Host, Some(&msg)).await {
+            Err(e) => assert_eq!(e, Problem::AccessDenied, "{what} key wasn't refused"),
+            Ok(_) => panic!("the server accepted a {what} key"),
+        }
+    }
+    assert_eq!(broker.stats(), Stats::default());
+
+    // 带对了：照常注册
+    let cfg = base.with_access_key(KEY);
+    let (_sig, id) = register(&cfg, None).await;
+    assert!((CODE_MIN..=CODE_MAX).contains(&id.code));
+
+    // 换成控制端也一样：Hello 里带着对的密钥连得上（发个不存在的控制码，只要不是 AccessDenied 就说明连接过了）
+    let ctl = connect_signal(&cfg, Role::Controller, None).await;
+    assert!(ctl.is_ok(), "the controller was refused: {:?}", ctl.err());
 }

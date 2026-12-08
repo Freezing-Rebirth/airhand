@@ -8,6 +8,8 @@
 //! * `AIRHAND_SERVER`          中转服务器地址 `host:port`，默认 `127.0.0.1:4433`
 //! * `AIRHAND_SERVER_FP`       中转服务器的证书指纹（服务器日志里打印的那个）；不设置则第一次连上时记下服务器的指纹，
 //!   之后只认它（见 [`trust`]）
+//! * `AIRHAND_ACCESS_KEY`      中转服务器的准入密钥（服务器端 `AIRHAND_ACCESS_KEY`）：服务器要求时填同一把，
+//!   不设置则不校验（和以前的版本一样）
 //! * `AIRHAND_SERVER_TRUST`    没有设置 `AIRHAND_SERVER_FP` 时，记下的指纹存在这个文件里。默认放在 `AIRHAND_WEB_CERT`
 //!   所在的目录（`server-trust.txt`）；都没有设置时只记在内存里，重启后重新记
 //! * `AIRHAND_WEB_IDENTITY`    网页控制台的端到端加密身份存在这个文件里（见 [`identity`]）。默认放在 `AIRHAND_WEB_CERT`
@@ -59,7 +61,8 @@ async fn main() -> Result<()> {
     let name = env_or("AIRHAND_NAME", "Airhand Web");
     let os = format!("{} (web console)", std::env::consts::OS);
     let mut link = LinkConfig::new(server.trim(), &fingerprint, name, os)
-        .context("invalid AIRHAND_SERVER_FP")?;
+        .context("invalid AIRHAND_SERVER_FP")?
+        .with_access_key(env("AIRHAND_ACCESS_KEY").unwrap_or_default());
     if !link.pinned() {
         let trust_file = env("AIRHAND_SERVER_TRUST").map(PathBuf::from).or_else(|| {
             env("AIRHAND_WEB_CERT")

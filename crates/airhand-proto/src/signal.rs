@@ -88,6 +88,11 @@ pub struct ClientHello {
     pub name: String,
     #[n(3)]
     pub os: String,
+    /// 服务器的准入密钥（服务器端 `AIRHAND_ACCESS_KEY`）。服务器没有配置密钥时不带（`None`），
+    /// 和以前的版本完全一样；配置了的话，对不上就在 [`ServerHello::access_key_ok`] 里回 `Some(false)`，
+    /// 服务器随即关闭连接（这一版独有的字段，旧服务器跳过，旧客户端不填）
+    #[n(4)]
+    pub access_key: Option<String>,
 }
 
 impl ClientHello {
@@ -97,7 +102,16 @@ impl ClientHello {
             role,
             name,
             os,
+            access_key: None,
         }
+    }
+
+    /// 带上服务器的准入密钥（空字符串当作没带）
+    pub fn with_access_key(mut self, key: &str) -> Self {
+        if !key.is_empty() {
+            self.access_key = Some(key.to_string());
+        }
+        self
     }
 }
 
@@ -109,6 +123,10 @@ pub struct ServerHello {
     /// 单次粘贴经中转的字节上限（见 [`crate::files`]）。`None` 不限，`Some(0)` 只允许直连。
     #[n(1)]
     pub file_limit: Option<u64>,
+    /// 准入密钥的检查结果：服务器配置了密钥时是 `Some(true)`（对了）/ `Some(false)`（不对，服务器马上关闭连接）；
+    /// 服务器没有配置密钥时是 `None`。旧客户端不认识这个字段，跳过
+    #[n(2)]
+    pub access_key_ok: Option<bool>,
 }
 
 impl ServerHello {
@@ -116,7 +134,14 @@ impl ServerHello {
         Self {
             version: SIGNAL_VERSION,
             file_limit,
+            access_key_ok: None,
         }
+    }
+
+    /// 服务器有准入密钥时，回上检查的结果
+    pub const fn with_key_result(mut self, ok: bool) -> Self {
+        self.access_key_ok = Some(ok);
+        self
     }
 }
 
@@ -303,6 +328,67 @@ open_enum! {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// 新加的 `access_key` / `access_key_ok` 字段：旧版本跳过，新版本读旧的当没有
+    #[test]
+    fn the_access_key_fields_are_compatible_both_ways() {
+        /// 上一版的 ClientHello
+        #[derive(minicbor::Encode)]
+        struct OldHello {
+            #[n(0)]
+            version: u16,
+            #[n(1)]
+            role: Role,
+            #[n(2)]
+            name: String,
+            #[n(3)]
+            os: String,
+        }
+        let wire = minicbor::to_vec(OldHello {
+            version: SIGNAL_VERSION,
+            role: Role::Host,
+            name: "pc".into(),
+            os: "w".into(),
+        })
+        .unwrap();
+        let got: ClientHello = minicbor::decode(&wire).unwrap();
+        assert_eq!(got.access_key, None, "an old Hello means no key");
+
+        // 反过来：新客户端带着密钥，旧服务器（不认识这个字段）照样读得下去
+        #[derive(minicbor::Decode, Debug)]
+        struct OldToo {
+            #[n(0)]
+            version: u16,
+            #[n(1)]
+            role: Role,
+            #[n(2)]
+            name: String,
+            #[n(3)]
+            os: String,
+        }
+        let wire = minicbor::to_vec(
+            &ClientHello::new(Role::Host, "pc".into(), "w".into()).with_access_key("k3y"),
+        )
+        .unwrap();
+        let old: OldToo = minicbor::decode(&wire).unwrap();
+        assert_eq!((old.name.as_str(), old.os.as_str()), ("pc", "w"));
+
+        // ServerHello 同理
+        #[derive(minicbor::Encode)]
+        struct OldServerHello {
+            #[n(0)]
+            version: u16,
+            #[n(1)]
+            file_limit: Option<u64>,
+        }
+        let wire = minicbor::to_vec(OldServerHello {
+            version: SIGNAL_VERSION,
+            file_limit: Some(1),
+        })
+        .unwrap();
+        let got: ServerHello = minicbor::decode(&wire).unwrap();
+        assert_eq!(got.access_key_ok, None);
+    }
 
     #[test]
     fn unknown_connect_errors_keep_their_value() {

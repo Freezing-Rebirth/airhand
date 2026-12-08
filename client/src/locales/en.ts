@@ -44,6 +44,10 @@ const en: Record<MsgKey, Msg> = {
   "server.fingerprint": "Certificate fingerprint",
   "server.optional": "optional",
   "server.fingerprintPlaceholder": "SHA-256 fingerprint printed in the server log",
+  "server.accessKey": "Access key",
+  "server.accessKeyPlaceholder": "API key printed in the server log",
+  "server.accessKeyHint": "Fill in the same key the server has in AIRHAND_ACCESS_KEY; leave it empty when the server doesn't require one",
+  "server.invalidAccessKey": "The access key can't contain whitespace",
   "server.invalidAddress": "Use host:port, e.g. relay.example.com:4433 (put IPv6 addresses in brackets)",
   "server.invalidFingerprint": "The fingerprint must be 64 hex digits (colons and spaces are allowed)",
   "server.pinnedHint": "Only this certificate is accepted: if the server's certificate doesn't match, Airhand refuses to connect, so nobody can impersonate the server",
@@ -521,6 +525,7 @@ const en: Record<MsgKey, Msg> = {
 
   "problem.serverUnreachable": "Can't connect to the server: {detail}",
   "problem.certMismatch": "The server certificate doesn't match the pinned fingerprint (or the one remembered on the first connection). Someone may be intercepting the connection. If the server really got a new certificate, enter its new fingerprint (on the desktop, in Settings → Server, or delete the remembered [server_trust] in config.toml; AIRHAND_SERVER_FP / server-trust.txt for the web console)",
+  "problem.accessDenied": "The server refused this computer: the access key is missing or wrong (copy the AIRHAND_ACCESS_KEY printed in the server log)",
   "problem.incompatible": (p) =>
     Number(p.server) > Number(p.client)
       ? "Incompatible with the server: the server is newer, please update Airhand"

@@ -80,6 +80,8 @@ export type Problem =
   | { kind: "serverUnreachable"; detail: string }
   | { kind: "certMismatch" }
   | { kind: "incompatible"; server: number; client: number }
+  /** 服务器配置了准入密钥（API key），本机没填或者填得不对 */
+  | { kind: "accessDenied" }
   | { kind: "serverLost"; detail: string }
   // 连接被控端
   | { kind: "notConnected" }
@@ -154,6 +156,8 @@ export interface ServerConfig {
   server: string;
   /** 固定的证书指纹（64 位小写十六进制）；"" = 不固定，第一次连接时记住服务器的证书 */
   fingerprint: string;
+  /** 服务器的准入密钥；"" = 服务器没配置密钥（不带） */
+  accessKey: string;
   /** 没有固定指纹时，第一次连上这个服务器时记住的证书指纹（还没连上过时为 null） */
   remembered: string | null;
   /** 编译进程序的地址和指纹（恢复默认用） */
@@ -242,7 +246,7 @@ export interface ServerSettings {
    * 保存（写进 config.toml），本机的被控端和控制台马上用新的设置重新连接：和控制台之间的连接会断开一下，
    * 会话自己重试。返回换好之后的设置
    */
-  set(server: string, fingerprint: string): Promise<ServerConfig>;
+  set(server: string, fingerprint: string, accessKey: string): Promise<ServerConfig>;
 }
 
 /** 更新通道（与 Rust 的 update::Channel 对应）：正式版（默认）/ 也升级到预发布版（-rc.N） */

@@ -54,6 +54,9 @@ pub struct LinkConfig {
     pub name: String,
     /// 本机操作系统，仅用于展示
     pub os: String,
+    /// 服务器的准入密钥（服务器端 `AIRHAND_ACCESS_KEY`）。空字符串：不带，服务器也不校验，
+    /// 和以前的版本一样。服务器配置了密钥时，带错了会被拒绝（[`Problem::AccessDenied`]）
+    pub access_key: String,
 }
 
 impl std::fmt::Debug for LinkConfig {
@@ -63,6 +66,8 @@ impl std::fmt::Debug for LinkConfig {
             .field("pinned", &self.pinned())
             .field("name", &self.name)
             .field("os", &self.os)
+            // 密钥不写进日志
+            .field("access_key", &!self.access_key.is_empty())
             .finish()
     }
 }
@@ -126,7 +131,14 @@ impl LinkConfig {
             trust,
             name: name.into(),
             os: os.into(),
+            access_key: String::new(),
         })
+    }
+
+    /// 带上服务器的准入密钥（空字符串：不带，服务器也不校验）。网页控制台从 `AIRHAND_ACCESS_KEY` 读
+    pub fn with_access_key(mut self, key: impl Into<String>) -> Self {
+        self.access_key = key.into().trim().to_string();
+        self
     }
 
     /// 没有配置指纹时，第一次连上时记下的指纹存进 `store`（配置了指纹时不用它）
@@ -421,7 +433,8 @@ async fn handshake(
     let (endpoint, punch, conn, fp) =
         connect_any(&cfg.server, addrs, sni, expected, mismatch).await?;
     let (mut send, mut recv) = conn.open_bi().await?;
-    let hello = ClientHello::new(role, cfg.name.clone(), cfg.os.clone());
+    let hello =
+        ClientHello::new(role, cfg.name.clone(), cfg.os.clone()).with_access_key(&cfg.access_key);
     let mut out = framing::encode(&hello);
     if let Some(m) = first {
         framing::append_msg(&mut out, m);
@@ -450,6 +463,10 @@ async fn handshake(
             client: SIGNAL_VERSION,
         }
         .into());
+    }
+    // 服务器配置了准入密钥，而这边没带或者不对：不再往下走（服务器随即关闭连接）
+    if resp.access_key_ok == Some(false) {
+        return Err(Problem::AccessDenied.into());
     }
     Ok(Signal {
         conn,

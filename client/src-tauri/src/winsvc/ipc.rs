@@ -118,6 +118,9 @@ pub enum ToAgent {
     SetServer {
         server: String,
         fingerprint: String,
+        /// 准入密钥（老的托盘不填，`#[serde(default)]` 收下空字符串）
+        #[serde(default)]
+        access_key: String,
     },
 }
 
@@ -330,10 +333,12 @@ async fn handle(msg: ToAgent, agent: &Agent, hub: &StatusHub) {
         ToAgent::SetServer {
             server,
             fingerprint,
+            access_key,
         } => {
             // 写进配置文件、换好了之后，状态里的服务器设置跟着变（serve_tray 看着它），托盘随之换过去
             let r = tokio::task::spawn_blocking(move || {
-                let choice = crate::config::ServerChoice::new(&server, &fingerprint)?;
+                let choice =
+                    crate::config::ServerChoice::new_with_key(&server, &fingerprint, &access_key)?;
                 crate::config::set_server(&choice)
             })
             .await;
@@ -626,6 +631,7 @@ mod tests {
             &ToAgent::SetServer {
                 server: "no port".into(),
                 fingerprint: String::new(),
+                access_key: String::new(),
             },
         )
         .await
@@ -635,6 +641,7 @@ mod tests {
             &ToAgent::SetServer {
                 server: " relay.example.net:4433 ".into(),
                 fingerprint: "AB".repeat(32),
+                access_key: "k3y".into(),
             },
         )
         .await

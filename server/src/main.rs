@@ -15,6 +15,9 @@
 //!   （不低于 `AIRHAND_MAX_SESSIONS`；带重连凭证的也算）
 //! * `AIRHAND_MAX_FILE_SIZE` 剪贴板传文件时一次粘贴经中转最多传多少，默认 `50MiB`（可以写 `512KiB`、`2GiB`、字节数；
 //!   `0`：中转不传文件，只能走直连；`unlimited`：不限）。直连通着时不受它限制（见 `airhand_proto::files`）
+//! * `AIRHAND_ACCESS_KEY`    准入密钥（API key）：不设置 / 空 / `off` 就不校验（和以前的版本一样，谁都能用）；
+//!   `generate` 生成一把 32 字节的随机密钥存到证书旁边的 `access-key.txt`（重启之后还是它，日志里打印出来）；
+//!   写具体的值就用它。配置之后客户端必须带同样的值才能注册、连会话，否则在 Hello 之后被关掉
 //! * `RUST_LOG`              日志级别，默认 `info`
 
 mod broker;
@@ -22,7 +25,7 @@ mod codes;
 mod tls;
 
 use std::net::SocketAddr;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -31,13 +34,67 @@ use anyhow::{Context, Result};
 use quinn::crypto::rustls::QuicServerConfig;
 use quinn::{Endpoint, EndpointConfig, ServerConfig, TransportConfig, VarInt};
 use rustls::pki_types::{CertificateDer, PrivateKeyDer};
-use tracing::info;
+use tracing::{info, warn};
 
 fn env_or(key: &str, default: &str) -> String {
     std::env::var(key)
         .ok()
         .filter(|v| !v.trim().is_empty())
         .unwrap_or_else(|| default.to_string())
+}
+
+/// `AIRHAND_ACCESS_KEY`：`generate` / `auto` 生成（或者读回）一把；具体值就用它；其它情况不校验。
+/// 返回 `(密钥, 是不是这次生成的)`，生成的密钥要打印在日志里给部署的人看
+fn access_key(data_dir: &Path) -> Result<(Option<String>, bool)> {
+    let Ok(v) = std::env::var("AIRHAND_ACCESS_KEY") else {
+        return Ok((None, false));
+    };
+    let v = v.trim();
+    if v.is_empty() || v.eq_ignore_ascii_case("off") || v.eq_ignore_ascii_case("none") {
+        return Ok((None, false));
+    }
+    if v.eq_ignore_ascii_case("generate") || v.eq_ignore_ascii_case("auto") {
+        let path = data_dir.join("access-key.txt");
+        if let Ok(text) = std::fs::read_to_string(&path) {
+            let saved = text.trim().to_string();
+            if !saved.is_empty() {
+                return Ok((Some(saved), false));
+            }
+        }
+        let key = random_key();
+        if let Some(dir) = path.parent() {
+            std::fs::create_dir_all(dir)
+                .with_context(|| format!("can't create {}", dir.display()))?;
+        }
+        std::fs::write(&path, format!("{key}\n"))
+            .with_context(|| format!("can't write {}", path.display()))?;
+        // 只有服务本身（和备份）需要读它
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let _ = std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600));
+        }
+        return Ok((Some(key), true));
+    }
+    anyhow::ensure!(
+        !v.chars().any(|c| c.is_whitespace() || c.is_control()),
+        "invalid AIRHAND_ACCESS_KEY: no whitespace or control characters"
+    );
+    if v.chars().count() < 16 {
+        warn!(
+            "AIRHAND_ACCESS_KEY is only {} characters: use at least 32 random ones",
+            v.chars().count()
+        );
+    }
+    Ok((Some(v.to_string()), false))
+}
+
+/// 32 字节随机数，写成 64 位十六进制
+fn random_key() -> String {
+    use rand::Rng;
+    let mut bytes = [0u8; 32];
+    rand::rng().fill(&mut bytes);
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
 /// 服务端程序旁边的 `data` 文件夹：证书、私钥和数据库默认都放在这里，不放在系统目录里。
@@ -162,12 +219,31 @@ async fn main() -> Result<()> {
         }
         _ => Some(broker::Config::DEFAULT_FILE_LIMIT),
     };
+    // 准入密钥放在证书旁边（默认就是 data/）：删了 data/ 就换一把新的，客户端要重填
+    let key_dir = cert_path
+        .parent()
+        .map(Path::to_path_buf)
+        .unwrap_or_else(|| data_dir.clone());
+    let (access_key, key_generated) = access_key(&key_dir)?;
 
     let cert = tls::load_or_generate(&cert_path, &key_path, &names)?;
     info!("Certificate SHA-256 fingerprint: {}", cert.fingerprint);
     info!(
         "(to enable certificate pinning, set AIRHAND_SERVER_FP to this fingerprint when building the clients and when starting the web console; installed desktop clients can also set it in the console's server panel or as server_fp in config.toml, and Android in Settings)"
     );
+    match &access_key {
+        None => info!(
+            "access key: not required — any client that knows the address can register and relay through this server"
+        ),
+        // 生成的那一把要打印出来：部署的人得把它填进客户端
+        Some(k) if key_generated => info!(
+            "access key (generated, saved in {}): {k}",
+            key_dir.join("access-key.txt").display()
+        ),
+        Some(_) => info!(
+            "access key: required — clients must send the same AIRHAND_ACCESS_KEY or they're refused after Hello"
+        ),
+    }
 
     // 收发缓冲区调大了的 socket（见 airhand_link::udp；Linux 上还要在宿主机上调大 net.core.rmem_max / wmem_max）
     let socket = airhand_link::udp::bind(listen, false)
@@ -197,6 +273,7 @@ async fn main() -> Result<()> {
         new_codes_per_ip,
         connects_per_minute,
         file_limit,
+        access_key,
     })?;
     tokio::spawn(broker.clone().janitor());
     {

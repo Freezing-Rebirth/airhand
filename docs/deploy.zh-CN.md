@@ -23,6 +23,7 @@
 | `AIRHAND_NEW_CODES_PER_IP` | `30` | 同一个 IPv4 地址 / IPv6 的 /48 每 10 分钟最多分配几个新控制码（取回原来的控制码不算） |
 | `AIRHAND_CONNECTS_PER_MINUTE` | `6` | 同一个 IPv4 地址 / IPv6 的 /64 一分钟内最多向同一台被控端发起几次连接（不低于 `AIRHAND_MAX_SESSIONS`；很多控制端共用一个出口 IP 连同一台被控端时调大） |
 | `AIRHAND_MAX_FILE_SIZE` | `50MiB` | 剪贴板传文件时，一次粘贴经中转最多传多少（可以写 `512KiB`、`2GiB` 或字节数；`0`：中转不传文件；`unlimited`：不限）。两端直连通着时不经中转，不受它限制。服务器只看得到密文，按单条流兜底，这是资源上的限制，不是安全边界 |
+| `AIRHAND_ACCESS_KEY` | 空（不校验） | 准入密钥（API key）：设置之后，客户端必须在 Hello 里带上同样的值才能注册控制码、发起会话，否则在 Hello 之后被关掉。写 `generate` 让服务器生成一把 32 字节的随机密钥，存进证书旁边的 `access-key.txt` 并打印在启动日志里（重启之后还是它，删了 `data/` 就换新的）。留空 / `off`：不校验，谁都能用，和以前的版本一样。桌面客户端在设置 → 服务器里填，网页控制台是 `AIRHAND_ACCESS_KEY`；Android / iOS 客户端还没有这一项 |
 | `RUST_LOG` | `info` | 日志级别 |
 
 镜像（`ghcr.io/sqlpxc/airhand-server`，见[镜像与升级](#镜像与升级)）基于 distroless，约 28 MB，容器里以 root 运行：挂载进来的 `data/` 不管属于谁都写得进去（目录不存在时 Docker 会替你建一个属于 root 的）。Linux 宿主机上用 rootful Docker 时，服务在里面生成的文件属于 root，读取、备份、删除要用 sudo。

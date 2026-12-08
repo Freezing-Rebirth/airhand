@@ -143,6 +143,9 @@ pub struct Settings {
     pub server: String,
     /// 中转服务器证书指纹（`server_fp`），空字符串表示第一次连接时记下（见 [`FileTrust`]）。同上
     pub server_fp: String,
+    /// 中转服务器的准入密钥（`access_key`）：服务器配置了 `AIRHAND_ACCESS_KEY` 时填同一把，
+    /// 空字符串表示不带（服务器没配置密钥时就是空的）
+    pub access_key: String,
     /// 开机自动启动（`autostart`，Windows 安装版）。macOS 上以系统设置为准，这一项只是记录（见 [`autostart_default_pending`]）
     pub autostart: bool,
     /// 界面语言（`language`）：主窗口的设置里选过的。`None`：没选过，跟随系统语言
@@ -189,6 +192,7 @@ impl Default for Settings {
         Self {
             server: DEFAULT_SERVER.to_string(),
             server_fp: DEFAULT_SERVER_FP.to_string(),
+            access_key: String::new(),
             autostart: true,
             language: None,
             theme: crate::theme::Theme::System,
@@ -308,6 +312,9 @@ fn parse(text: &str) -> Result<Settings> {
     if let Some(v) = doc.get("server_fp").and_then(|v| v.as_str()) {
         s.server_fp = v.to_string();
     }
+    if let Some(v) = doc.get("access_key").and_then(|v| v.as_str()) {
+        s.access_key = v.trim().to_string();
+    }
     if let Some(v) = doc.get("autostart").and_then(|v| v.as_bool()) {
         s.autostart = v;
     }
@@ -379,14 +386,17 @@ fn parse(text: &str) -> Result<Settings> {
 /// 现在用的中转服务器设置：启动时按配置文件，之后在控制台里改了就换掉（[`set_server`]、[`apply_server`]）
 static LINK: LazyLock<watch::Sender<Arc<LinkConfig>>> = LazyLock::new(|| {
     let s = settings();
-    watch::Sender::new(new_link(&s.server, &s.server_fp))
+    watch::Sender::new(new_link(&s.server, &s.server_fp, &s.access_key))
 });
 
-fn new_link(server: &str, fp: &str) -> Arc<LinkConfig> {
+fn new_link(server: &str, fp: &str, access_key: &str) -> Arc<LinkConfig> {
     let (name, os) = crate::sysinfo::host_identity();
     Arc::new(
         LinkConfig::new(server, fp, name.clone(), os.clone())
-            .map(|l| l.with_store(Arc::new(FileTrust::default())))
+            .map(|l| {
+                l.with_access_key(access_key)
+                    .with_store(Arc::new(FileTrust::default()))
+            })
             .unwrap_or_else(|e| {
                 // 指纹写错了：不能因此就不校验证书。用一个不可能对得上的指纹，连接时报"证书指纹不匹配"
                 error!("config.toml: invalid server_fp ({e:#}), refusing to connect");
@@ -395,6 +405,7 @@ fn new_link(server: &str, fp: &str) -> Arc<LinkConfig> {
                     trust: Trust::Pinned([0; 32]),
                     name,
                     os,
+                    access_key: access_key.trim().to_string(),
                 }
             }),
     )
@@ -419,20 +430,37 @@ pub struct ServerChoice {
     pub server: String,
     /// 固定的证书指纹（64 位小写十六进制）；空字符串：不固定，第一次连接时记住服务器的证书（见 [`FileTrust`]）
     pub fingerprint: String,
+    /// 服务器的准入密钥（`AIRHAND_ACCESS_KEY`）；空字符串：不带（服务器没配置密钥时就是这样）
+    pub access_key: String,
 }
 
 impl ServerChoice {
-    /// 检查、整理用户填的：地址去掉两头的空白（规则见 [`check_server`]）；
-    /// 指纹可以带 `:` 和空白、大小写都行，整理成 64 位小写十六进制
+    /// 不带准入密钥（`access_key` 留空）的设置：控制台的测试和老的调用方用
+    #[cfg_attr(not(test), allow(dead_code))]
     pub fn new(server: &str, fingerprint: &str) -> Result<Self> {
+        Self::new_with_key(server, fingerprint, "")
+    }
+
+    /// 检查、整理用户填的：地址去掉两头的空白（规则见 [`check_server`]）；
+    /// 指纹可以带 `:` 和空白、大小写都行，整理成 64 位小写十六进制；密钥只去掉两头的空白
+    /// （里面有空白是写错了：从日志里复制的话不会有）
+    pub fn new_with_key(server: &str, fingerprint: &str, access_key: &str) -> Result<Self> {
         let server = server.trim();
         check_server(server)?;
         let fingerprint = parse_fingerprint(fingerprint)?
             .map(|fp| format_fingerprint(&fp))
             .unwrap_or_default();
+        let access_key = access_key.trim();
+        anyhow::ensure!(
+            !access_key
+                .chars()
+                .any(|c| c.is_whitespace() || c.is_control()),
+            "the access key can't contain whitespace"
+        );
         Ok(Self {
             server: server.to_string(),
             fingerprint,
+            access_key: access_key.to_string(),
         })
     }
 
@@ -444,6 +472,7 @@ impl ServerChoice {
                 Trust::Pinned(fp) => format_fingerprint(fp),
                 Trust::FirstUse(_) => String::new(),
             },
+            access_key: link.access_key.clone(),
         }
     }
 }
@@ -478,6 +507,8 @@ pub struct ServerConfig {
     pub server: String,
     /// 固定的证书指纹（64 位小写十六进制），空字符串：没有固定
     pub fingerprint: String,
+    /// 服务器的准入密钥；空字符串：服务器没配置密钥（不带）
+    pub access_key: String,
     /// 没有固定指纹时，第一次连上这个服务器时记住的证书指纹（还没连上过时没有）
     pub remembered: Option<String>,
     /// 编译进程序的地址和指纹（"恢复默认"用）
@@ -496,6 +527,7 @@ pub fn server_config() -> ServerConfig {
     ServerConfig {
         server: now.server,
         fingerprint: now.fingerprint,
+        access_key: now.access_key,
         remembered,
         default_server: DEFAULT_SERVER.trim().to_string(),
         default_fingerprint: default_fingerprint(),
@@ -534,7 +566,7 @@ pub fn apply_server(c: &ServerChoice) -> bool {
             pinned = !c.fingerprint.is_empty(),
             "relay server settings changed"
         );
-        *link = new_link(&c.server, &c.fingerprint);
+        *link = new_link(&c.server, &c.fingerprint, &c.access_key);
         true
     })
 }
@@ -545,6 +577,16 @@ fn put_server(doc: &mut DocumentMut, c: &ServerChoice) {
         remove_setting(doc, "server");
     } else {
         put_setting(doc, "server", toml_edit::value(&c.server), server_note);
+    }
+    if c.access_key.is_empty() {
+        remove_setting(doc, "access_key");
+    } else {
+        put_setting(
+            doc,
+            "access_key",
+            toml_edit::value(&c.access_key),
+            access_key_note,
+        );
     }
     if c.fingerprint == default_fingerprint() {
         remove_setting(doc, "server_fp");
@@ -572,6 +614,14 @@ fn server_fp_note() -> String {
     tr!(
         "# 中转服务器证书的 SHA-256 指纹，在主窗口的设置 → 服务器里修改时记下。\"\" 表示不固定：第一次连接时记住服务器的证书。删掉这一项就用编译进程序的指纹\n",
         "# SHA-256 fingerprint of the relay server certificate, saved when you change it in the main window's Settings → Server. \"\" means no fixed fingerprint: the server's certificate is remembered on the first connection. Delete this line to use the built-in fingerprint\n"
+    )
+}
+
+/// `access_key` 前面的说明
+fn access_key_note() -> String {
+    tr!(
+        "# 中转服务器的准入密钥（服务器端 AIRHAND_ACCESS_KEY），在主窗口的设置 → 服务器里修改时记下。删掉这一项就是不填\n",
+        "# Access key of the relay server (AIRHAND_ACCESS_KEY on the server side), saved when you change it in the main window's Settings → Server. Delete this line to leave it empty\n"
     )
 }
 
@@ -2185,7 +2235,10 @@ mod tests {
         put_theme(&mut doc, Theme::Dark);
         let text = doc.to_string();
         assert_eq!(text.matches("theme = ").count(), 1);
-        assert_eq!(text.matches(theme_note().lines().next().unwrap()).count(), 1);
+        assert_eq!(
+            text.matches(theme_note().lines().next().unwrap()).count(),
+            1
+        );
         assert!(text.find("theme = \"dark\"").unwrap() < text.find("[code]").unwrap());
         assert_eq!(parse(&text).unwrap().theme, Theme::Dark);
 

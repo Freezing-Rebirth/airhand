@@ -28,6 +28,9 @@ services:
       AIRHAND_CERT_NAMES: airhand,localhost
       # 每台被控端最多允许几个控制端同时连接
       AIRHAND_MAX_SESSIONS: "4"
+      # 准入密钥：填 generate 让服务器生成一把（存进 data/access-key.txt，启动日志里打印），客户端要填同一把；
+      # 不填就不校验，谁都能用
+      # AIRHAND_ACCESS_KEY: generate
       # 同一个来源（IPv4 地址 / IPv6 的 /64）最多同时几条连接；很多被控端共用一个出口 IP 时调大
       # AIRHAND_MAX_CONNS_PER_IP: "128"
       # 同一个来源（IPv4 地址 / IPv6 的 /48）10 分钟内最多分配几个新控制码（取回原来的不算）
