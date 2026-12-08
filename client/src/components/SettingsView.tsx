@@ -307,22 +307,10 @@ function HostPage({ host }: { host: HostState }) {
   const autostart = host.autostart;
   const running = host.runtime === "running";
   const autostartTitle = OS === "win" && !host.userInstall ? t("autostart.service") : t("autostart.user");
-  const autostartHint =
-    autostart?.note === "notInstalled"
-      ? t("autostart.notInstalled")
-      : autostart?.note === "needsApproval"
-        ? t("autostart.needsApproval")
-        : null;
+  const autostartHint = autostart?.note === "needsApproval" ? t("autostart.needsApproval") : null;
   return (
     <>
       <h1 className="page-title">{t("settings.host")}</h1>
-      {host.userInstall && (
-        <div className="alert">
-          <IconInfo size={16} />
-          <span className="alert-text">{t("settings.userInstall")}</span>
-        </div>
-      )}
-
       {autostart && (
         <Group title={t("settings.startup")}>
           <ToggleRow

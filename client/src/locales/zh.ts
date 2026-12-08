@@ -19,7 +19,6 @@ export default {
 
   // 标签栏（也是窗口的标题栏）
   "tabs.home": "主页",
-  "tabs.homeTip": "主页：本机的控制码、连接到别的设备（Ctrl+T）",
   "tabs.newTip": "连接新的设备（Ctrl+T）",
   "tabs.grid": "多屏总览",
   "tabs.closeSession": "断开连接（Ctrl+W）",
@@ -29,6 +28,7 @@ export default {
   "window.maximize": "最大化",
   "window.restore": "向下还原",
   "window.close": "关闭窗口（Airhand 继续在托盘里运行）",
+  "window.closeShort": "关闭窗口",
   // 中转服务器（标签栏右侧的状态、设置 → 服务器）
   "server.title": "中转服务器",
   "server.connected": "服务器已连接",
@@ -73,7 +73,6 @@ export default {
   "host.newPairing": "更换配对码",
   "host.pairingLocked": "有人多次输错配对码，配对已暂停。换一个配对码后恢复",
   "host.pairingLockedAction": "换一个配对码",
-  "host.share": "把控制码告诉对方，对方在 Airhand 里输入它就能控制这台电脑；第一次连接时还要输入配对码。",
   "host.controlledBy": "{n} 个设备正在控制本机",
   "host.kickAll": "全部断开",
   "host.unknownDevice": "未知设备",
@@ -83,7 +82,6 @@ export default {
   "host.startService": "启动服务",
   "host.starting": "正在启动被控端服务…",
   "host.elsewhere": "被控端正在屏幕前的另一个用户那里运行（快速切换用户或远程桌面），控制码在那个用户的 Airhand 里。",
-  "host.perm.title": "要允许这两项权限，这台 Mac 才能被远程控制",
   "host.perm.screen": "屏幕与系统录音：让对方看到画面、听到声音（允许后要重新打开 Airhand）",
   "host.perm.input": "辅助功能：让对方操作键盘和鼠标",
   "host.perm.open": "打开设置",
@@ -108,7 +106,6 @@ export default {
   "settings.startup": "启动",
   "autostart.service": "开机自动启动",
   "autostart.user": "登录时自动启动",
-  "autostart.notInstalled": "先把 Airhand 拖进“应用程序”文件夹",
   "autostart.needsApproval": "要在系统设置里允许：点开关打开系统设置",
   "settings.remote": "被远程控制时",
   "lockOnEnd.title": "结束远程后锁屏",
@@ -126,7 +123,6 @@ export default {
   "security.pairedCount": "{n} 台设备可以直接连接本机",
   "security.pairedNone": "还没有配对过的设备",
   "security.forget": "全部忘掉",
-  "settings.userInstall": "仅为当前用户安装：不能控制锁屏、登录界面和 UAC 确认框。要控制它们，请重新运行安装程序，选择为所有用户安装。",
   "about.desktop": "桌面版 v{version}",
   "about.web": "网页控制台 v{version}",
   "about.uninstall": "卸载 Airhand…",
@@ -196,12 +192,10 @@ export default {
   "connect.pairing": "配对码",
   "connect.customQuality": "自定义画质",
   "connect.terminal": "终端",
-  "connect.terminalTip": "不传画面，只在对方电脑上开一个命令行终端（适合运行 claude、codex、pi 这类程序）",
 
   // 我的设备（主页下面）
   "devices.title": "我的设备",
   "devices.hintWeb": "网页版不保存，刷新页面后清空",
-  "devices.empty": "连接过的设备会自动保存在这里，下次点一下就能连上",
   "devices.search": "搜索名称或控制码",
   "devices.noMatch": "没有匹配的设备",
   "devices.rename": "重命名",
@@ -262,7 +256,6 @@ export default {
   "session.sync": "同步 +{ms} ms",
   "session.direct": "直连",
   "session.relayed": "中转",
-  "session.pathTitle": "画面走的路：直连是两台设备之间打通的路，不经过服务器；中转经过服务器。两条路都通时自动选延迟低的那条",
   "session.switchSession": "切换到其它连接",
   "session.switchDisplay": "切换显示器",
   "session.display": "显示器 {n}",

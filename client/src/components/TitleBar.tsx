@@ -140,7 +140,6 @@ function TabStrip() {
         role="tab"
         aria-selected={view === "home"}
         className={`tab home ${view === "home" ? "active" : ""} ${sessions.length > 0 ? "compact" : ""}`}
-        title={t("tabs.homeTip")}
         onPointerDown={(e) => e.button === 0 && store.setView("home")}
         onMouseDown={keepFocus}
       >
@@ -330,7 +329,7 @@ function WindowButtons() {
         {maximized ? <IconWinRestore /> : <IconWinMaximize />}
       </button>
       {/* 和系统的关闭按钮一样：有会话时先确认（见 App 里的 onCloseRequested） */}
-      <button className="win-btn close" title={t("window.close")} onClick={() => void frame.close()}>
+      <button className="win-btn close" title={t("window.closeShort")} onClick={() => void frame.close()}>
         <IconWinClose />
       </button>
     </div>

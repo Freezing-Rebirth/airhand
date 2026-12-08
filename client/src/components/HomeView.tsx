@@ -148,10 +148,6 @@ function HostAlerts({ host }: { host: HostState }) {
       )}
       {host.permissions && (
         <div className="alert warn stack" role="alert">
-          <div className="alert-title">
-            <IconWarn size={16} />
-            {t("host.perm.title")}
-          </div>
           {host.permissions.screen && (
             <div className="alert-row">
               <span>{t("host.perm.screen")}</span>
@@ -271,7 +267,7 @@ function Codes({ host }: { host: HostState }) {
 function Controllers({ host }: { host: HostState }) {
   const t = useT();
   const list = host.controllers;
-  if (list.length === 0) return <p className="card-foot">{t("host.share")}</p>;
+  if (list.length === 0) return null;
   return (
     <div className="controllers" role="status">
       <div className="controllers-head">
@@ -519,7 +515,7 @@ function ConnectCard() {
           </button>
         ) : (
           // 只想跑命令行程序：不传画面，开一个终端
-          <button className="ghost-btn large" disabled={!ready || !online} title={t("connect.terminalTip")} onClick={connectTerminal}>
+          <button className="ghost-btn large" disabled={!ready || !online} onClick={connectTerminal}>
             <IconTerminal size={17} />
             <span>{t("connect.terminal")}</span>
           </button>
@@ -562,7 +558,6 @@ function MyDevices() {
         <div className="section-head">
           <h2 className="section-title">{t("devices.title")}</h2>
         </div>
-        <p className="devices-empty">{t("devices.empty")}</p>
       </section>
     ) : null;
   }
