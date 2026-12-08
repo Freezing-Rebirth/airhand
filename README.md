@@ -8,6 +8,9 @@
 
 ---
 
+> [!IMPORTANT]
+> A fork of [sqlpxc/airhand](https://github.com/sqlpxc/airhand) based on v0.4.2. The only addition is an **access key** for the relay server (`AIRHAND_ACCESS_KEY`), so a self-hosted relay only serves clients that hold the key. No binaries are published here: build the client and the server from source. The signaling protocol stays backward compatible (the version is unchanged), but the server and the clients have to be upgraded together to enforce a key.
+
 Airhand is a **high-performance, low-latency** remote desktop: the screen is encoded on the GPU (AV1 / HEVC / H.264) at up to 120 fps and sent over QUIC; when the network slows down it skips to the latest frame instead of letting lag pile up; and the mouse pointer is drawn locally, so it moves without delay.
 
 The same program is both the **host** (the device being controlled) and the **controller** (the device you control it from). The two sides meet through a **relay server** that you deploy yourself. It's small, and Docker Compose deploys it with one command. Enter the other side's 6-digit **control code** to connect.
@@ -48,7 +51,7 @@ See [How it works → Video](docs/architecture.md#video) for details.
 - **Handy tools**: two-way clipboard sync (text, plus files and folders, sent when you paste), typing the clipboard as keystrokes, system shortcuts (Win, Alt+Tab, Ctrl+Shift+Esc…), multiple monitors (switch between them, show and control several at once, or give each its own window to put on your own screens in full screen), keyboard lock in fullscreen, quality presets
 - **Secure by default**: sessions are end-to-end encrypted, so the relay server can't see the screen or keystrokes; the first connection needs the pairing code shown on the other computer's Airhand home page (it never goes through the server), and its identity is recognized afterwards; TLS 1.3 with certificate pinning, brute-force protection for control codes; the host always sees who is connected and can disconnect them with one click
 - **Leaves nothing behind**: when the window is closed the host is just a tray icon and doesn't keep a WebView running; everything worth keeping is in one `config.toml`, other runtime files are deleted on exit, and nothing is left after [uninstalling](docs/usage.md#uninstalling) (Windows has an uninstaller, where you choose whether the virtual display driver goes too; macOS has "Uninstall Airhand…" in Settings → About, Linux takes two commands)
-- **Automatic updates**: released builds check GitHub Releases for new versions, on the stable (default) or pre-release channel; computers download, verify and install them with one click (Windows, macOS, Linux), Android hands them to the system installer, iOS opens the download page. [Details](docs/usage.md#updates)
+- **Automatic updates**: released builds check GitHub Releases for new versions (this fork publishes no builds; the update source still points upstream), on the stable (default) or pre-release channel; computers download, verify and install them with one click (Windows, macOS, Linux), Android hands them to the system installer, iOS opens the download page. [Details](docs/usage.md#updates)
 - **English and Chinese**: follows the system language; notices from the other computer and the server also appear in **your** language
 
 ## Platforms
@@ -89,10 +92,11 @@ You need:
 ### 1. Deploy the relay server
 
 ```bash
-git clone https://github.com/sqlpxc/airhand.git
+git clone https://github.com/Freezing-Rebirth/airhand.git
 cd airhand
+# to let only your own devices use this relay, uncomment AIRHAND_ACCESS_KEY in docker-compose.yml (generate makes one)
 docker compose up -d
-docker compose logs airhand | grep fingerprint   # note the certificate's SHA-256 fingerprint
+docker compose logs airhand | grep -E "fingerprint|access key"   # note the certificate's SHA-256 fingerprint (and the access key, if configured)
 ```
 
 The certificate and the control-code database live in `data/`. **Keep that directory**: with a new certificate, clients you've already built can no longer connect. Server settings are in [Deployment](docs/deploy.md#relay-server).
@@ -150,6 +154,39 @@ AIRHAND_SERVER=relay.example.com:4433 AIRHAND_SERVER_FP=<fingerprint> docker com
 
 Open `http://localhost:8080` on that machine, or `https://<its address>:8080` from other computers. For the access password, the HTTPS certificate and reverse proxies, see [Deployment → Web console](docs/deploy.md#web-console-docker).
 
+## Access key
+
+The relay can require a client access key through the `AIRHAND_ACCESS_KEY` environment variable. Once it is set, a client must send the same key in its handshake (`ClientHello`) before it can register a control code or start a session; otherwise the server closes the connection right after Hello. Upstream has no such layer: anyone who finds the address can relay through it.
+
+### Server (`AIRHAND_ACCESS_KEY`)
+
+| Value | Behaviour |
+|---|---|
+| unset / empty / `off` (or `none`) | No check; any client that knows the address can connect, as upstream |
+| `generate` (or `auto`) | The server creates a 32-byte random key (64 hex digits) next to the certificate, saves it in `data/access-key.txt` (mode 0600 on Unix) and prints it in the startup log; it is reused after a restart, and deleting `data/` makes a new one |
+| a literal string | Used as the key; no whitespace or control characters, at least 32 random characters is recommended |
+
+The key lives in `data/`: back it up and a reinstall keeps it; delete `data/` and both the certificate and the key change, so every client has to be filled in again.
+
+### Clients
+
+- **Desktop**: main window → **Settings → Server → Change**, fill in the same key in "Access key (optional)" (leave it empty when the server has none). It goes into `access_key` in `config.toml` and reconnects right away; a wrong key shows "the server refused this computer"
+- **Web console**: pass `AIRHAND_ACCESS_KEY` at startup; without it nothing is sent
+- **Android / iOS**: no field yet in this version, so they cannot use a server that requires a key
+
+### Compatibility
+
+The signal version is unchanged; both `ClientHello` and `ServerHello` gained one optional field that older versions skip:
+
+| Combination | Result |
+|---|---|
+| New server without a key + old client | Works as before |
+| New server with a key + old client | Refused after Hello |
+| Old server + new client without a key | Works as before |
+| Old server + new client with a key | The old server ignores the field and does **not** check it, so the server must be upgraded |
+
+Wrong keys count against the same per-source budget as guessed control codes (20 attempts per 10 minutes); after that the server simply refuses, and the client treats it as fatal instead of retrying in a tight loop.
+
 ## Documentation
 
 | Document | Contents |
@@ -169,6 +206,7 @@ Open `http://localhost:8080` on that machine, or `https://<its address>:8080` fr
 - Everything runs over TLS 1.3 (QUIC), and clients verify the server by its certificate fingerprint. A client built without a fingerprint remembers the server's certificate on its first connection and refuses a different one later, so only that first connection is unprotected; pin the fingerprint for releases
 - **End-to-end encryption**: the picture, sound, keyboard and mouse input and the clipboard are encrypted between the host and the controller, so the relay server can neither read nor alter them; it only knows who connected to whom, when, and how much traffic flowed. The web console is where end-to-end encryption ends, so the machine running it can see the picture
 - **Control code + pairing code**: the server knows every control code, so the first connection also needs the pairing code shown in the host's Airhand window (it never goes through the server, and pairing pauses after 5 wrong codes); the host then remembers that controller. The Windows host runs as SYSTEM, so whoever can connect controls the computer with administrator rights; the host's Airhand home page always shows who is connected and lets you disconnect them or change the control code or pairing code (the tray menu also shows when someone is connected)
+- **Relay access control**: on a self-hosted relay reachable from the internet, set `AIRHAND_ACCESS_KEY`; otherwise anyone who learns the address can use it as a relay, burning your bandwidth and your IP's reputation (see [Access key](#access-key))
 
 See [Security](docs/security.md) for details.
 
